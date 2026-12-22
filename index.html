@@ -200,7 +200,7 @@ function route(){
   const h = location.hash.replace(/^#\/?/,"");
   const [page, ...rest] = h.split("/");
   // 가게로 정해 둔 크롬북은 가게·비밀번호·역할 보기 화면만 열려요 (다른 가게·선생님 화면 막기)
-  if(ls.get("shop",null) && !["shop","pin","board"].includes(page)){ if(location.hash!=="#shop") location.hash="shop"; else Shop.start(); return; }
+  if(ls.get("shop",null) && !ss.get("tpw") && !["shop","pin","board"].includes(page)){ if(location.hash!=="#shop") location.hash="shop"; else Shop.start(); return; }
   if(page==="shop") return Shop.start();
   if(page==="board") return Board.start(rest[0]);
   if(page==="pin") return Pin.start(rest[0]);
@@ -302,6 +302,7 @@ const Shop = {
   },
   pickShop(c,n){ ls.set("shop",{c,s:n}); this.cls=c; this.shop=n; this.open(); },
   reset(){
+    if(ss.get("tpw")){ ls.set("shop",null); toast("가게 설정을 풀었어요. (선생님 로그인 중)"); return this.choose(); }
     const m=document.createElement("div"); m.className="modal";
     m.innerHTML=`<div class="card" style="min-width:360px"><h2 style="margin-top:0">🔒 가게 바꾸기</h2>
       <p class="small muted">선생님 비밀번호를 넣어 주세요. Teacher only</p>
@@ -791,7 +792,10 @@ const Teacher = {
           <td class="${i.stock!=null&&i.stock-i.sold<=0?"zero":""}">${i.stock!=null?`${i.stock-i.sold}/`:""}<input id="ts_${s}_${c.key}" type="number" min="0" value="${i.stock??""}" style="width:64px"></td>
           <td><button class="btn ghost sm" onclick="Teacher.saveColorItem(${s},'${c.key}')">저장</button></td></tr>`}).join("")}</table></div>`;
     }).join("");
-    return `${this.priceCheckView()}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 여기서 가게별로 정해 주세요.</p>
+    const resetBtns=`<div class="row" style="margin:0 0 12px"><span class="muted small">🧹 가격표 초기화:</span>
+      ${Array.from({length:n},(_,i)=>i+1).map(s=>`<button class="btn ghost sm" onclick="Teacher.resetItems(${s})">${esc(shopName(d,s))}</button>`).join("")}
+      <button class="btn red sm" onclick="Teacher.resetItems(null)">${this.cls}반 전체</button></div>`;
+    return `${this.priceCheckView()}${resetBtns}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 여기서 가게별로 정해 주세요.</p>
       <div class="grid" style="grid-template-columns:repeat(2,1fr)">${cards}</div>`;
   },
   /* 가격 점검: 반 학생 돈과 가게 물건 값을 비교해 조언 */
@@ -840,6 +844,12 @@ const Teacher = {
           :`<span class="zero">${P.shops.length-doneN}개 가게가 아직 입력 중이에요.</span> <span class="muted small">모든 가게가 A~D 가격·개수를 넣으면 한꺼번에 적용할 수 있어요.</span>`}
       </div>
       <p class="muted small" style="margin-top:8px">학생들이 돈의 약 95%를 쓴다고 보고 계산했어요. 추천 가격은 등급 범위를 넘지 않게 맞췄어요. S 등급(특별 가격)은 그대로 두었어요.</p></div>`;
+  },
+  async resetItems(sh){
+    const what = sh ? shopName(this.d,sh) : `${this.cls}반 모든 가게`;
+    if(!confirm(`${what}의 가격·개수를 모두 지울까요? 아이들이 '가격표'에서 처음부터 다시 넣어야 해요.`)) return;
+    const r=await rpc("mkt_admin_reset_items",{p_pw:this.pw,p_class:this.cls,p_shop:sh});
+    if(!r.ok) return toast(errMsg(r)); toast(`${what} 가격표를 비웠어요.`); await this.load(); this.draw();
   },
   async applySuggestAll(){
     const P=this.priceCheck();  // 한 번 계산한 비율로 모든 가게를 같이 바꿔요
