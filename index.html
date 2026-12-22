@@ -167,7 +167,7 @@ const ERR = {
   wrong_pin:"비밀번호가 틀렸어요. Wrong PIN.", locked:"비밀번호를 5번 틀려서 잠겼어요. 선생님께 말해 주세요. Locked — ask your teacher.",
   no_pin:"아직 비밀번호가 없어요. 먼저 비밀번호를 만들어요. Make your PIN first.",
   not_enough:"돈이 부족해요. Not enough money.", closed:"시장이 아직 열리지 않았어요. The market is closed.",
-  sold_out:"다 팔린 상품이 있어요. Sold out.", item_not_now:"지금 라운드에 팔 수 없는 상품이에요. Not for this round.",
+  sold_out:"다 팔린 상품이 있어요. Sold out.", r1_limit:"Round 1에 팔 개수(1R)를 다 팔았어요. 나머지는 Round 2에 팔아요.", item_not_now:"지금 라운드에 팔 수 없는 상품이에요. Not for this round.",
   customer_is_seller:"지금은 판매자 차례예요. 손님만 살 수 있어요. Sellers can't buy now.",
   bad_seller:"판매자를 다시 골라 주세요. Choose the seller again.", shop_closed:"이번 라운드에 열리지 않은 가게예요.",
   locked_market:"시장이 열린 뒤에는 선생님만 상품을 고칠 수 있어요.", already_sold:"이미 팔린 상품은 지울 수 없어요.",
@@ -437,7 +437,7 @@ const Shop = {
   },
   pickSeller(id){ this.seller=this.board.students.find(s=>s.id===id); this.step=2; this.draw(); },
   add(id){ const i=this.items.find(x=>x.id===id); const q=(this.cart[id]||0)+1;
-    if(this.board.phase!=="practice" && q>i.left) return toast("남은 개수보다 많아요. Not enough left.");
+    if(this.board.phase!=="practice" && q>i.left) return toast(this.board.phase==="r1"?"Round 1에 팔 개수(1R)를 다 썼어요. 나머지는 Round 2에 팔아요.":"남은 개수보다 많아요. Not enough left.",3000);
     this.cart[id]=q; this.draw(); },
   sub(id){ const q=(this.cart[id]||0)-1; if(q<=0) delete this.cart[id]; else this.cart[id]=q; this.draw(); },
   pickCust(id){ this.cust=this.board.students.find(s=>s.id===id); this.pin=""; this.step=4; this.draw(); },
@@ -474,24 +474,27 @@ const Shop = {
       <div class="say" style="margin:12px 0">💡 물건에 A~D 등급 라벨을 붙이고, 등급마다 <b>정해진 범위 안에서</b> 모둠이 상의해 가격을 정해요.
         <span class="small">손님은 라벨만 보고는 가격을 몰라요. 꼭 "How much~?"로 물어봐야 해요!</span></div>
       ${can?"":`<p class="small zero">🔒 시장이 열려 있어서 가격은 선생님만 고칠 수 있어요.</p>`}
-      <table><tr><th>등급</th><th>가격 범위</th><th>우리 가격 (원)</th><th>라벨 붙인 개수</th><th>팔림</th><th></th></tr>
+      <table><tr><th>등급</th><th>가격 범위</th><th>우리 가격 (원)</th><th>1R 개수</th><th>2R 개수</th><th>합계</th><th>팔림</th><th></th></tr>
       ${cols.map(c=>{const i=this.items.find(x=>x.name===c.key)||{};
         if(c.teacher) return `<tr><td>${dot(c)} <b>${esc(c.label)}</b></td><td class="muted small">선생님이 정해요</td>
-          <td>${i.price?W(i.price):"-"}</td><td>${i.stock??"-"}</td><td>${i.sold??0}</td><td></td></tr>`;
+          <td>${i.price?W(i.price):"-"}</td><td>${i.stock_r1??"-"}</td><td>${i.stock_r2??"-"}</td><td>${i.stock??"-"}</td><td>${i.sold??0}</td><td></td></tr>`;
         return `<tr><td><b>${esc(c.label)}</b></td><td class="small">${W(c.min)} ~ ${W(c.max)}</td>
           <td><input id="cp_${c.key}" type="number" step="100" min="${c.min*100}" max="${c.max*100}" value="${i.price?i.price*100:""}" style="width:110px" ${can?"":"disabled"}></td>
-          <td><input id="cs_${c.key}" type="number" min="0" value="${i.stock??""}" style="width:80px" ${can?"":"disabled"}> 개</td>
+          <td><input id="c1_${c.key}" type="number" min="0" value="${i.stock_r1??(i.stock!=null&&i.stock_r2==null?i.stock:"")}" style="width:70px" ${can?"":"disabled"}></td>
+          <td><input id="c2_${c.key}" type="number" min="0" value="${i.stock_r2??""}" style="width:70px" ${can?"":"disabled"}></td>
+          <td><b>${i.stock??"-"}</b></td>
           <td>${i.sold??0}</td><td>${can?`<button class="btn sm" onclick="Shop.saveColor('${c.key}')">저장</button>`:""}</td></tr>`}).join("")}</table></div>`;
   },
   async saveColor(key){
-    const c=colorOf(key); const won=parseInt(document.getElementById("cp_"+key).value), st=parseInt(document.getElementById("cs_"+key).value);
+    const c=colorOf(key); const won=parseInt(document.getElementById("cp_"+key).value);
+    const r1=parseInt(document.getElementById("c1_"+key).value)||0, r2=parseInt(document.getElementById("c2_"+key).value)||0, st=r1+r2;
     this.mySave=Object.assign(this.mySave||{}, {[key]:true});
     if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요.");
-    if(!(st>=0)) return toast("라벨 붙인 개수를 넣어 주세요.");
+    if(!(r1>=0&&r2>=0)) return toast("1R·2R 개수를 넣어 주세요.");
     if(won<c.min*100||won>c.max*100) return toast(`${c.label}은 ${W(c.min)} ~ ${W(c.max)} 사이로 정해요.`,3000);
     const i=this.items.find(x=>x.name===key);
     const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:this.shop,p_id:i?i.id:null,p_name:key,p_price:won/100,
-      p_stock:st,p_is_set:false,p_basket:0,p_pw:null});
+      p_stock:st,p_is_set:false,p_basket:0,p_pw:null,p_r1:r1,p_r2:r2});
     if(!r.ok) return toast(errMsg(r),3000);
     toast(`${c.label} ${W(won/100)} 저장!`); await this.refresh(); this.draw();
   }
@@ -783,13 +786,19 @@ const Teacher = {
     const cards = Array.from({length:n},(_,i)=>i+1).map(s=>{
       const its=d.items.filter(i=>i.shop===s); const sl=sales(s);
       const left=its.reduce((t,i)=>t+i.stock-i.sold,0), all=its.reduce((t,i)=>t+i.stock,0);
+      const soldR=(key,ph)=>sl.filter(t=>t.phase===ph&&t.items).reduce((a,t)=>a+t.items.filter(x=>x.name===key).reduce((b,x)=>b+(x.qty||0),0),0);
+      const tot1=its.reduce((t,i)=>t+(i.stock_r1||0),0), tot2=its.reduce((t,i)=>t+(i.stock_r2||0),0);
+      const warn=Math.abs(tot1-tot2)>2?` <span class="zero">⚠ 1R·2R 차이 ${Math.abs(tot1-tot2)}개</span>`:"";
       return `<div class="card"><h3 style="margin:0 0 6px">🏪 ${esc(shopName(d,s))} ${all>0&&left===0?`<span class="pill p-r1">SOLD OUT!</span>`:""}</h3>
         <div class="muted small">매출 <b>${W(sl.reduce((t,x)=>t+x.amount,0))}</b> · 거래 ${sl.length}건 · 남은 물건 ${left}/${all}개</div>
-        <table style="margin-top:8px"><tr><th>등급</th><th>가격 (원)</th><th>남음/전체</th><th></th></tr>
+        <div class="small" style="margin-top:4px">물건 나누기: <b>1R ${tot1}개 · 2R ${tot2}개</b>${warn}</div>
+        <table style="margin-top:8px"><tr><th>등급</th><th>가격 (원)</th><th>1R 개수 <span class="muted">(팔림)</span></th><th>2R 개수 <span class="muted">(팔림)</span></th><th>남음/전체</th><th></th></tr>
         ${cols.map(c=>{const i=its.find(x=>x.name===c.key)||{};
-          return `<tr><td>${dot(c)} ${esc(c.label)}</td>
-          <td><input id="tp_${s}_${c.key}" type="number" step="100" value="${i.price?i.price*100:""}" style="width:100px"></td>
-          <td class="${i.stock!=null&&i.stock-i.sold<=0?"zero":""}">${i.stock!=null?`${i.stock-i.sold}/`:""}<input id="ts_${s}_${c.key}" type="number" min="0" value="${i.stock??""}" style="width:64px"></td>
+          return `<tr><td>${dot(c)} <b>${esc(c.label)}</b></td>
+          <td><input id="tp_${s}_${c.key}" type="number" step="100" value="${i.price?i.price*100:""}" style="width:90px"></td>
+          <td><input id="t1_${s}_${c.key}" type="number" min="0" value="${i.stock_r1??(i.stock!=null&&i.stock_r2==null?i.stock:"")}" style="width:58px"> <span class="muted small">(${soldR(c.key,"r1")})</span></td>
+          <td><input id="t2_${s}_${c.key}" type="number" min="0" value="${i.stock_r2??""}" style="width:58px"> <span class="muted small">(${soldR(c.key,"r2")})</span></td>
+          <td class="${i.stock!=null&&i.stock-i.sold<=0?"zero":""}">${i.stock!=null?`${i.stock-i.sold}/${i.stock}`:"-"}</td>
           <td><button class="btn ghost sm" onclick="Teacher.saveColorItem(${s},'${c.key}')">저장</button></td></tr>`}).join("")}</table></div>`;
     }).join("");
     const resetBtns=`<div class="row" style="margin:0 0 12px"><span class="muted small">🧹 가격표 초기화:</span>
@@ -873,10 +882,11 @@ const Teacher = {
   },
 
   async saveColorItem(s,key){
-    const won=parseInt(document.getElementById(`tp_${s}_${key}`).value), st=parseInt(document.getElementById(`ts_${s}_${key}`).value);
-    if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요."); if(!(st>=0)) return toast("개수를 넣어 주세요.");
+    const won=parseInt(document.getElementById(`tp_${s}_${key}`).value);
+    const r1=parseInt(document.getElementById(`t1_${s}_${key}`).value)||0, r2=parseInt(document.getElementById(`t2_${s}_${key}`).value)||0, st=r1+r2;
+    if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요."); if(!(st>0)) return toast("1R·2R 개수를 넣어 주세요.");
     const i=this.d.items.find(x=>x.shop===s&&x.name===key);
-    const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:s,p_id:i?i.id:null,p_name:key,p_price:won/100,p_stock:st,p_is_set:false,p_basket:0,p_pw:this.pw});
+    const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:s,p_id:i?i.id:null,p_name:key,p_price:won/100,p_stock:st,p_is_set:false,p_basket:0,p_pw:this.pw,p_r1:r1,p_r2:r2});
     if(!r.ok) return toast(errMsg(r)); toast("저장했어요."); await this.load(); this.draw();
   },
   auctionView(){
