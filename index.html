@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Market Day</title>
+<style>
+  :root{
+    --bg:#fff8ef; --card:#ffffff; --ink:#2b2622; --muted:#7a6f66; --line:#eadfd2;
+    --main:#e8553d; --main2:#ffb547; --green:#2f9e6a; --blue:#3b7dd8; --red:#d64545;
+    --soft:#fff1de; --shadow:0 2px 10px rgba(80,50,20,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+  button{font:inherit;cursor:pointer;border:none;border-radius:14px}
+  input,select,textarea{font:inherit;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--main2)}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 22px 40px}
+  .top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .top h1{margin:0;font-size:26px;letter-spacing:-.5px}
+  .top .sub{color:var(--muted);font-size:14px}
+  .top .sp{flex:1}
+  .back{background:#fff;border:2px solid var(--line);padding:8px 14px;font-size:15px}
+  .pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700}
+  .p-closed{background:#eee;color:#666}.p-practice{background:#e6f0ff;color:var(--blue)}
+  .p-r1{background:#ffe9e4;color:var(--main)}.p-r2{background:#e3f6ec;color:var(--green)}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+  .grid{display:grid;gap:14px}
+  .btn{padding:12px 18px;font-weight:700;font-size:16px;background:var(--main);color:#fff}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+  .btn.green{background:var(--green)}.btn.blue{background:var(--blue)}.btn.red{background:var(--red)}
+  .btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .en{display:block;font-size:.72em;font-weight:500;opacity:.8}
+  /* home */
+  .home{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:10px}
+  .home button{background:#fff;box-shadow:var(--shadow);padding:30px 14px;font-size:22px;font-weight:800;border:3px solid transparent}
+  .home button:hover{border-color:var(--main2)}
+  .home .ic{font-size:46px;display:block;margin-bottom:8px}
+  .hero{text-align:center;padding:26px 0 10px}
+  .hero h1{font-size:44px;margin:0;color:var(--main);letter-spacing:-1px}
+  .hero p{margin:8px 0 0;color:var(--muted)}
+  /* choose tiles */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .tile{background:#fff;border:2px solid var(--line);padding:14px 8px;font-size:18px;font-weight:700;border-radius:14px;text-align:center}
+  .tile .n{display:block;font-size:13px;color:var(--muted);font-weight:500}
+  .tile.on{border-color:var(--main);background:#fff3ef}
+  .tile.next{border-color:var(--green);background:#ecfaf2}
+  .tile:disabled{opacity:.35}
+  /* shop */
+  .shopgrid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+  .steps{display:flex;gap:6px;margin-bottom:12px}
+  .steps span{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:#f3ebe2;color:var(--muted);font-size:14px;font-weight:700}
+  .steps span.on{background:var(--main);color:#fff}
+  .steps span.done{background:#ffd9cf;color:var(--main)}
+  .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  .item{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;position:relative}
+  .item b{display:block;font-size:18px;margin-bottom:4px;word-break:break-word}
+  .item .pr{font-size:20px;font-weight:800;color:var(--main)}
+  .item .lf{font-size:13px;color:var(--muted)}
+  .item .tag{position:absolute;top:8px;right:8px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fff1de;color:#b5651d}
+  .dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px #ccc}
+  .cbtn{border-color:var(--c)!important;padding-left:58px;min-height:96px}
+  .cbtn .sw{position:absolute;left:12px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--c)}
+  .cbtn.sel{background:#fff8f0}
+  .item.sel{border-color:var(--main);background:#fff3ef}
+  .item .q{position:absolute;bottom:8px;right:10px;background:var(--main);color:#fff;border-radius:999px;min-width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .item.out{opacity:.45}
+  .item.out::after{content:"SOLD OUT";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:var(--red);transform:rotate(-12deg)}
+  .cart .line{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .cart .tot{font-size:26px;font-weight:900;text-align:right;margin-top:10px}
+  .say{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:18px;line-height:1.5}
+  .say .q{color:var(--blue);font-weight:700}.say .a{color:var(--main);font-weight:800}
+  .qtyb{width:30px;height:30px;border-radius:8px;background:#f3ebe2;font-weight:900}
+  /* keypad */
+  .pinbox{display:flex;gap:12px;justify-content:center;margin:12px 0}
+  .pinbox span{width:54px;height:62px;border-radius:14px;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:32px;background:#fff}
+  .pinbox span.f{border-color:var(--main)}
+  .pad{display:grid;grid-template-columns:repeat(3,92px);gap:10px;justify-content:center}
+  .pad button{height:64px;font-size:28px;font-weight:800;background:#fff;border:2px solid var(--line)}
+  .pad button:active{background:var(--soft)}
+  .big{font-size:30px;font-weight:900;text-align:center}
+  .result{text-align:center;padding:30px 10px}
+  .result .e{font-size:70px}
+  .result h2{font-size:34px;margin:6px 0}
+  /* board */
+  .board{display:grid;gap:14px}
+  .shopcol{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:14px}
+  .shopcol h3{margin:0 0 10px;font-size:22px}
+  .who{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:20px;font-weight:700}
+  .who.s{background:#ffe9e4}.who.c{background:#e8f1ff}.who.n{background:#f4f0ea}
+  .who .r{font-size:15px;font-weight:800}
+  .banner{text-align:center;font-size:34px;font-weight:900;padding:12px;border-radius:18px;margin-bottom:14px}
+  /* teacher */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{background:#fff;border:2px solid var(--line);padding:9px 14px;font-weight:700}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+  th{background:#faf4ec;font-size:13px;color:var(--muted)}
+  td input{padding:5px 8px;width:80px}
+  td select{padding:5px 8px}
+  .zero{color:var(--red);font-weight:800}
+  .undone{opacity:.4;text-decoration:line-through}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:99;max-width:90vw}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:50}
+  .modal .card{width:min(520px,92vw)}
+  label.f{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+  .seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+  .seg button{border-radius:0;background:#fff;padding:9px 14px;font-weight:700}
+  .seg button.on{background:var(--main);color:#fff}
+  .credit{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+  @media (max-width:900px){.home{grid-template-columns:repeat(2,1fr)}.shopgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== 설정 ===== */
+const SB_URL = "https://kpjbzvcvbhuakevhyruz.supabase.co";
+const SB_KEY = "sb_publishable_Q7JPoZ0VkRx4-2t1pj8Hpg_ibbRnrpM";
+
+async function rpc(fn, args){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method:"POST",
+    headers:{"apikey":SB_KEY,"Authorization":`Bearer ${SB_KEY}`,"Content-Type":"application/json"},
+    body:JSON.stringify(args||{})
+  });
+  if(!r.ok){ const t = await r.text(); throw new Error(t.slice(0,200)); }
+  return r.json();
+}
+
+/* ===== 도우미 ===== */
+const $app = document.getElementById("app");
+const L = s => `${s.sno}번`;
+let RANGE = null;
+const COLORS = () => (RANGE && RANGE.colors) || [];
+const colorOf = k => COLORS().find(c=>c.key===k);
+const dot = c => `<span class="dot" style="background:${c?c.hex:"#ccc"}"></span>`;
+const W = p => (p*100).toLocaleString("ko-KR")+"원";
+const WE = p => (p*100).toLocaleString("en-US")+" won";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = {get:(k,d)=>{try{const v=localStorage.getItem("emd_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+            set:(k,v)=>{try{localStorage.setItem("emd_"+k,JSON.stringify(v))}catch(e){}}};
+const ss = {get:k=>{try{return sessionStorage.getItem("emd_"+k)}catch(e){return null}},
+            set:(k,v)=>{try{sessionStorage.setItem("emd_"+k,v)}catch(e){}},
+            del:k=>{try{sessionStorage.removeItem("emd_"+k)}catch(e){}}};
+let timers = [];
+function clearTimers(){ timers.forEach(t=>clearInterval(t)); timers=[]; }
+function toast(msg, ms=2200){
+  const d=document.createElement("div"); d.className="toast"; d.textContent=msg; document.body.appendChild(d);
+  setTimeout(()=>d.remove(), ms);
+}
+const PHASE = {
+  closed:{ko:"준비 중",en:"Closed",cls:"p-closed"},
+  practice:{ko:"연습 시장",en:"Mock Market",cls:"p-practice"},
+  r1:{ko:"Round 1",en:"Round 1",cls:"p-r1"},
+  r2:{ko:"Round 2",en:"Round 2",cls:"p-r2"}
+};
+const phasePill = p => `<span class="pill ${PHASE[p]?.cls||""}">${PHASE[p]?.ko||p}${PHASE[p]&&PHASE[p].ko!==PHASE[p].en?" · "+PHASE[p].en:""}</span>`;
+const shopName = (d, n) => (d.shop_names && d.shop_names[n-1]) ? d.shop_names[n-1] : `Shop ${n}`;
+const ERR = {
+  wrong_pin:"비밀번호가 틀렸어요. Wrong PIN.", locked:"비밀번호를 5번 틀려서 잠겼어요. 선생님께 말해 주세요. Locked — ask your teacher.",
+  no_pin:"아직 비밀번호가 없어요. 먼저 비밀번호를 만들어요. Make your PIN first.",
+  not_enough:"돈이 부족해요. Not enough money.", closed:"시장이 아직 열리지 않았어요. The market is closed.",
+  sold_out:"다 팔린 상품이 있어요. Sold out.", item_not_now:"지금 라운드에 팔 수 없는 상품이에요. Not for this round.",
+  customer_is_seller:"지금은 판매자 차례예요. 손님만 살 수 있어요. Sellers can't buy now.",
+  bad_seller:"판매자를 다시 골라 주세요. Choose the seller again.", shop_closed:"이번 라운드에 열리지 않은 가게예요.",
+  locked_market:"시장이 열린 뒤에는 선생님만 상품을 고칠 수 있어요.", already_sold:"이미 팔린 상품은 지울 수 없어요.",
+  stock_below_sold:"이미 팔린 개수보다 적게 할 수 없어요.", bad_item:"상품 이름·가격·개수를 확인해 주세요.",
+  pin_exists:"이미 비밀번호가 있어요.", pin_format:"숫자 4자리로 만들어요.", auth:"선생님 비밀번호가 맞지 않아요.",
+  no_items:"상품을 골라 주세요.", no_class:"반 정보가 없어요.", bad_range:"가격 범위를 확인해 주세요.", teacher_only:"이 색은 선생님만 가격을 정해요."
+};
+const rangeText = g => g ? `${W(g.min)}${g.max>0?` ~ ${W(g.max)}`:" 이상"}` : "";
+const errMsg = r => r?.msg==="price_range" ? `가격은 ${W(r.min)} ~ ${W(r.max)} 사이로 정해요. Price must be in the range.` : ERR[r?.msg] ? ERR[r.msg] + (r.item?` (${r.item})`:"") + (r.msg==="wrong_pin"&&r.left!=null?` 남은 기회 ${Math.max(r.left,0)}번`:"") : ("오류: "+(r?.msg||"알 수 없음"));
+
+async function getClasses(){
+  try{ const s = await rpc("mkt_admin_status"); return s.classes||[]; }catch(e){ return []; }
+}
+function topbar(title, sub, right=""){
+  return `<div class="top"><button class="back" onclick="go('')">← 처음 Home</button>
+    <div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div><div class="sp"></div>${right}</div>`;
+}
+function classPicker(classes, onpick){
+  if(!classes.length) return `<div class="card muted">아직 등록된 반이 없어요. 선생님 화면에서 명단을 먼저 넣어 주세요.<span class="en">No classes yet.</span></div>`;
+  return `<div class="tiles">${classes.map(c=>`<button class="tile" onclick="${onpick}(${c})">${c}반<span class="n">Class ${c}</span></button>`).join("")}</div>`;
+}
+
+/* ===== 라우터 ===== */
+function go(h){ location.hash = h; }
+window.addEventListener("hashchange", route);
+window.addEventListener("unhandledrejection", e=>{ console.error(e.reason);
+  toast("서버에 연결하지 못했어요. 인터넷 연결과 주소(넷리파이)를 확인해 주세요. Can't reach the server.", 5000); });
+function route(){
+  clearTimers(); document.querySelectorAll(".modal").forEach(m=>m.remove());
+  const h = location.hash.replace(/^#\/?/,"");
+  const [page, ...rest] = h.split("/");
+  if(page==="shop") return Shop.start();
+  if(page==="board") return Board.start(rest[0]);
+  if(page==="pin") return Pin.start();
+  if(page==="teacher") return Teacher.start();
+  Home();
+}
+
+/* ===== 처음 화면 ===== */
+function Home(){
+  $app.innerHTML = `<div class="wrap">
+    <div class="hero"><h1>English Market Day</h1>
+      <p>How much is this? · How much are these?</p></div>
+    <div class="home">
+      <button onclick="go('shop')"><span class="ic">🏪</span>가게<span class="en">Shop</span></button>
+      <button onclick="go('pin')"><span class="ic">🔑</span>내 비밀번호<span class="en">My PIN</span></button>
+      <button onclick="go('board')"><span class="ic">📺</span>역할 보기<span class="en">Who sells now?</span></button>
+      <button onclick="go('teacher')"><span class="ic">👩‍🏫</span>선생님<span class="en">Teacher</span></button>
+    </div>
+    <div class="credit">Made by Tr. Olivia</div></div>`;
+}
+
+/* ===== 비밀번호 화면 ===== */
+const Pin = {
+  cls:null, st:null, data:null, pin:"", pin1:null, mode:null,
+  async start(){ this.cls=null; this.st=null; this.pin=""; this.pin1=null;
+    $app.innerHTML = `<div class="wrap">${topbar("🔑 내 비밀번호","My PIN")}<div class="card muted">불러오는 중…</div></div>`;
+    const cs = await getClasses();
+    $app.innerHTML = `<div class="wrap">${topbar("🔑 내 비밀번호","My PIN")}
+      <div class="card"><h2 style="margin-top:0">우리 반을 골라요 <span class="muted small">Choose your class</span></h2>${classPicker(cs,"Pin.pickClass")}</div></div>`;
+  },
+  async pickClass(c){ this.cls=c;
+    const d = await rpc("mkt_board",{p_class:c}); this.data=d;
+    $app.innerHTML = `<div class="wrap">${topbar(`🔑 ${c}반 · 내 번호 찾기`,"Find your number")}
+      <div class="card"><div class="tiles">${d.students.slice().sort((a,b)=>a.sno-b.sno).map(s=>
+        `<button class="tile" onclick="Pin.pickStudent('${s.id}')">${L(s)}<span class="n">${s.has_pin?"🔒 만들었음":"비밀번호 만들기"}</span></button>`).join("")}</div></div></div>`;
+  },
+  pickStudent(id){ this.st=this.data.students.find(s=>s.id===id); this.pin=""; this.pin1=null;
+    this.mode = this.st.has_pin ? "check" : "new"; this.draw(); },
+  draw(msg=""){
+    const s=this.st;
+    const title = this.mode==="new" ? (this.pin1==null ? "비밀번호 4자리를 만들어요" : "한 번 더 눌러요")
+                                     : "비밀번호를 누르면 내 포인트가 보여요";
+    const en = this.mode==="new" ? (this.pin1==null ? "Make a 4-digit PIN" : "Enter it again") : "Enter your PIN to see your points";
+    $app.innerHTML = `<div class="wrap">${topbar(`🔑 ${this.cls}반 ${L(s)}`, "My PIN")}
+      <div class="card" style="max-width:520px;margin:0 auto;text-align:center">
+        <h2 style="margin:0">${title}<span class="en">${en}</span></h2>
+        ${this.mode==="new"?`<p class="muted small">친구에게 보여 주지 마세요! 잊어버리면 선생님께 말해요.</p>`:""}
+        ${pinBoxes(this.pin)}${pad("Pin")}
+        <div style="margin-top:10px;min-height:24px;color:var(--red);font-weight:700">${msg}</div>
+      </div></div>`;
+  },
+  async key(k){
+    if(k==="del"){ this.pin=this.pin.slice(0,-1); return this.draw(); }
+    if(this.pin.length>=4) return;
+    this.pin+=k; this.draw();
+    if(this.pin.length<4) return;
+    if(this.mode==="new"){
+      if(this.pin1==null){ this.pin1=this.pin; this.pin=""; return setTimeout(()=>this.draw(),150); }
+      if(this.pin1!==this.pin){ this.pin1=null; this.pin=""; return this.draw("두 번 누른 숫자가 달라요. 처음부터 다시! Try again."); }
+      const r = await rpc("mkt_set_pin",{p_student:this.st.id,p_pin:this.pin});
+      if(!r.ok) return this.draw(errMsg(r));
+      $app.innerHTML = `<div class="wrap">${topbar("🔑 완료!","Done")}<div class="card result"><div class="e">🎉</div>
+        <h2>비밀번호를 만들었어요!</h2><p class="muted">Your PIN is ready. 시장에서 물건을 살 때 이 비밀번호를 눌러요.</p>
+        <button class="btn" onclick="go('')">처음으로 Home</button></div></div>`;
+    }else{
+      const r = await rpc("mkt_my_points",{p_student:this.st.id,p_pin:this.pin});
+      this.pin="";
+      if(!r.ok) return this.draw(errMsg(r));
+      $app.innerHTML = `<div class="wrap">${topbar("🔑 내 포인트","My points")}<div class="card result"><div class="e">💰</div>
+        <h2>${this.cls}반 ${esc(r.name)}의 마켓 돈</h2><div class="big" style="font-size:56px;color:var(--main)">${W(r.points)}</div>
+        <p class="muted">You have ${WE(r.points)}.</p><button class="btn" onclick="go('')">처음으로 Home</button></div></div>`;
+      setTimeout(()=>{ if(location.hash.startsWith("#/pin")||location.hash==="#pin") Pin.start(); }, 8000);
+    }
+  }
+};
+function pinBoxes(p){ return `<div class="pinbox">${[0,1,2,3].map(i=>`<span class="${i<p.length?"f":""}">${i<p.length?"●":""}</span>`).join("")}</div>`; }
+function pad(obj){ return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="${obj}.key('${n}')">${n}</button>`).join("")}
+  <button style="font-size:16px" onclick="${obj}.key('del')">⌫ 지우기</button><button onclick="${obj}.key('0')">0</button><span></span></div>`; }
+
+/* ===== 가게 화면 ===== */
+const Shop = {
+  cls:null, shop:null, board:null, items:[], step:1, seller:null, cust:null, cart:{}, pin:"", busy:false, tab:"sell",
+  async start(){
+    const saved = ls.get("shop", null);
+    if(saved){ this.cls=saved.c; this.shop=saved.s; return this.open(); }
+    this.choose();
+  },
+  async choose(){
+    const cs = await getClasses();
+    $app.innerHTML = `<div class="wrap">${topbar("🏪 가게 설정","Set up this Chromebook")}
+      <div class="card"><h2 style="margin-top:0">이 크롬북은 몇 반 가게인가요? <span class="muted small">Class</span></h2>${classPicker(cs,"Shop.pickClass")}</div></div>`;
+  },
+  async pickClass(c){
+    const d = await rpc("mkt_board",{p_class:c});
+    $app.innerHTML = `<div class="wrap">${topbar(`🏪 ${c}반 · 우리 가게 고르기`,"Choose your shop")}
+      <div class="card"><div class="tiles">${Array.from({length:d.shop_count},(_,i)=>i+1).map(n=>
+        `<button class="tile" onclick="Shop.pickShop(${c},${n})">${esc(shopName(d,n))}<span class="n">${n}모둠</span></button>`).join("")}</div></div></div>`;
+  },
+  pickShop(c,n){ ls.set("shop",{c,s:n}); this.cls=c; this.shop=n; this.open(); },
+  reset(){ if(!confirm("이 크롬북의 가게 설정을 바꿀까요?")) return; ls.set("shop",null); this.choose(); },
+  async refresh(){
+    try{
+      const [b, it, rg] = await Promise.all([rpc("mkt_board",{p_class:this.cls}), rpc("mkt_shop_items",{p_class:this.cls,p_shop:this.shop}), rpc("mkt_price_range")]);
+      this.range=rg; RANGE=rg;
+      if(!b.ok){ ls.set("shop",null); return this.choose(); }
+      const phaseChanged = this.board && this.board.phase!==b.phase;
+      this.board=b; this.items=it.items||[]; this.editable=it.editable;
+      if(phaseChanged){ this.resetSale(); toast(`지금은 ${PHASE[b.phase].ko}! Now: ${PHASE[b.phase].en}`); }
+      return true;
+    }catch(e){ toast("인터넷 연결을 확인해 주세요."); return false; }
+  },
+  async open(){
+    this.tab="sell"; this.resetSale(true);
+    $app.innerHTML = `<div class="wrap"><div class="card muted">불러오는 중…</div></div>`;
+    await this.refresh(); this.draw();
+    timers.push(setInterval(async()=>{ if(this.step===1 && this.tab==="sell" && !this.busy){ await this.refresh(); this.draw(); } }, 6000));
+  },
+  resetSale(quiet){ this.step=1; this.seller=null; this.cust=null; this.cart={}; this.pin=""; },
+  sellers(){
+    const b=this.board; const mine=b.students.filter(s=>s.shop===this.shop);
+    if(b.phase==="practice") return mine;
+    return mine.filter(s=>s.seller);
+  },
+  customers(){
+    const b=this.board;
+    if(b.phase==="practice") return b.students;
+    return b.students.filter(s=>!s.seller);
+  },
+  activeItems(){ return this.items.filter(i=>i.active); },
+  total(){ return Object.entries(this.cart).reduce((t,[id,q])=>{const i=this.items.find(x=>x.id==id);return t+(i?i.price*q:0)},0); },
+  plural(){ return Object.values(this.cart).reduce((t,q)=>t+q,0)>1; },
+  draw(){
+    const b=this.board; if(!b) return;
+    const right = `${phasePill(b.phase)} <button class="btn ghost sm" onclick="Shop.reset()">⚙️ 가게 바꾸기</button>`;
+    const tabs = `<div class="tabs"><button class="${this.tab==="sell"?"on":""}" onclick="Shop.setTab('sell')">💳 판매 Sell</button>
+      <button class="${this.tab==="items"?"on":""}" onclick="Shop.setTab('items')">🏷️ 가격표 Price list</button></div>`;
+    const ch = (b.charity||[])[0];
+    const head = topbar(`🏪 ${esc(shopName(b,this.shop))}`, `${this.cls}반 ${this.shop}모둠${ch?` · 💝 우리 반 후원처: <b>${esc(ch)}</b>`:""}`, right);
+    $app.innerHTML = `<div class="wrap">${head}${tabs}${this.tab==="sell"?this.sellView():this.itemsView()}</div>`;
+  },
+  setTab(t){ this.tab=t; this.resetSale(); this.draw(); },
+
+  sellView(){
+    const b=this.board;
+    if(b.phase==="closed") return `<div class="card result"><div class="e">🌙</div><h2>시장이 아직 열리지 않았어요</h2>
+      <p class="muted">The market is closed. 선생님이 시작하면 자동으로 열려요. 그동안 '가격표'에서 스티커 색깔별 가격을 정해요.</p></div>`;
+    if(b.open_shops && !b.open_shops.includes(this.shop) && b.phase!=="practice")
+      return `<div class="card result"><div class="e">🛒</div><h2>이번 라운드에는 우리 가게가 쉬어요</h2><p class="muted">Your shop is closed this round. Go shopping!</p></div>`;
+    const steps = ["판매자 Seller","상품 Items","손님 Customer","결제 Pay"].map((t,i)=>
+      `<span class="${this.step===i+1?"on":this.step>i+1?"done":""}">${i+1}. ${t}</span>`).join("");
+    let body="";
+    if(this.step===1){
+      const sl=this.sellers();
+      const minServed = Math.min(...sl.map(s=>s.served));
+      body = `<h2 style="margin-top:0">이번 손님은 누가 맡나요? <span class="muted small">Who will help this customer?</span></h2>
+        ${b.phase==="practice"?`<p class="muted small">연습 시장이에요. 돈이 줄지 않아요. Mock Market — no real money.</p>`:""}
+        <div class="tiles">${sl.map(s=>`<button class="tile ${s.served===minServed&&b.phase!=="practice"?"next":""}" onclick="Shop.pickSeller('${s.id}')">
+          ${L(s)}<span class="n">응대 ${s.served}번 ${s.served===minServed&&b.phase!=="practice"?"· 👉 다음 차례":""}</span></button>`).join("")||
+          `<div class="muted">이번 라운드 판매자가 없어요.</div>`}</div>`;
+    }
+    if(this.step===2){
+      const tot=this.total(); const pl=this.plural();
+      const cols=COLORS();
+      body = `<div class="shopgrid"><div>
+          <h2 style="margin-top:0">손님이 고른 물건의 스티커 색깔을 눌러요 <span class="muted small">Tap the sticker colors</span></h2>
+          <div class="items">${cols.map(c=>{const i=this.items.find(x=>x.name===c.key);
+            if(!i) return `<button class="item cbtn" disabled style="--c:${c.hex}"><span class="sw"></span><b>${esc(c.label)}</b><div class="lf">가격 미정</div></button>`;
+            const q=this.cart[i.id]||0; const out=i.left<=0 && b.phase!=="practice";
+            return `<button class="item cbtn ${q?"sel":""} ${out?"out":""}" style="--c:${c.hex}" ${out?"disabled":""} onclick="Shop.add(${i.id})">
+              <span class="sw"></span><b>${esc(c.label)} <span class="small muted">${esc(c.en||"")}</span></b><span class="pr">${W(i.price)}</span>
+              <div class="lf">남은 개수 ${Math.max(i.left,0)} left</div>${q?`<span class="q">${q}</span>`:""}</button>`}).join("")}</div>
+        </div><div class="card cart">
+          <h3 style="margin-top:0">🧺 고른 스티커</h3>
+          ${Object.entries(this.cart).map(([id,q])=>{const i=this.items.find(x=>x.id==id); const c=colorOf(i.name);
+            return `<div class="line"><span>${dot(c)} ${esc(c?c.label:i.name)}</span><span class="row" style="gap:6px">
+              <button class="qtyb" onclick="Shop.sub(${i.id})">−</button><b>${q}</b><button class="qtyb" onclick="Shop.add(${i.id})">+</button>
+              <span style="width:84px;text-align:right">${W(i.price*q)}</span></span></div>`}).join("")||`<div class="muted">아직 없어요</div>`}
+          <div class="tot">${W(tot)}</div>
+          ${tot?`<div class="say"><span class="q">🛒 "How much ${pl?"are these":"is this"}?"</span><br>
+            <span class="a">🏪 "${pl?"They're":"It's"} ${WE(tot)}."</span></div>`:""}
+          <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="Shop.resetSale();Shop.draw()">처음부터</button>
+            <button class="btn" style="flex:1" ${tot?"":"disabled"} onclick="Shop.step=3;Shop.draw()">다음 Next →</button></div>
+        </div></div>`;
+    }
+    if(this.step===3){
+      const cs=this.customers().slice().sort((a,b)=>a.sno-b.sno);
+      body = `<h2 style="margin-top:0">손님 번호를 눌러요 <span class="muted small">Who is the customer?</span></h2>
+        <div class="say" style="margin:0 0 12px"><span class="q">🛒 "I'll take ${this.plural()?"them":"it"}!"</span></div>
+        <div class="tiles">${cs.map(s=>`<button class="tile" onclick="Shop.pickCust('${s.id}')">${L(s)}<span class="n">No. ${s.sno}</span></button>`).join("")}</div>
+        <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="Shop.step=2;Shop.draw()">← 상품 다시 고르기</button></div>`;
+    }
+    if(this.step===4){
+      const c=this.cust;
+      body = `<div style="text-align:center"><h2 style="margin:0">${L(c)} 손님, 비밀번호를 눌러요</h2>
+        <div class="muted">Enter your PIN · <b style="color:var(--main);font-size:22px">${W(this.total())}</b></div>
+        ${pinBoxes(this.pin)}${pad("Shop")}
+        <div id="pinmsg" style="margin-top:10px;min-height:24px;color:var(--red);font-weight:700"></div>
+        <button class="btn ghost" onclick="Shop.step=3;Shop.pin='';Shop.draw()">← 손님 다시 고르기</button></div>`;
+    }
+    return `<div class="card"><div class="steps">${steps}</div>${body}</div>`;
+  },
+  pickSeller(id){ this.seller=this.board.students.find(s=>s.id===id); this.step=2; this.draw(); },
+  add(id){ const i=this.items.find(x=>x.id===id); const q=(this.cart[id]||0)+1;
+    if(this.board.phase!=="practice" && q>i.left) return toast("남은 개수보다 많아요. Not enough left.");
+    this.cart[id]=q; this.draw(); },
+  sub(id){ const q=(this.cart[id]||0)-1; if(q<=0) delete this.cart[id]; else this.cart[id]=q; this.draw(); },
+  pickCust(id){ this.cust=this.board.students.find(s=>s.id===id); this.pin=""; this.step=4; this.draw(); },
+  async key(k){
+    if(this.busy) return;
+    if(k==="del"){ this.pin=this.pin.slice(0,-1); return this.draw(); }
+    if(this.pin.length>=4) return;
+    this.pin+=k; this.draw();
+    if(this.pin.length<4) return;
+    this.busy=true;
+    const items = Object.entries(this.cart).map(([id,q])=>({id:+id,qty:q}));
+    let r;
+    try{ r = await rpc("mkt_pay",{p_student:this.cust.id,p_pin:this.pin,p_shop:this.shop,
+      p_seller: this.board.phase==="practice"?null:this.seller.id, p_items:items}); }
+    catch(e){ r={ok:false,msg:"network"}; }
+    this.busy=false; this.pin="";
+    if(!r.ok){ this.draw(); const m=document.getElementById("pinmsg"); if(m) m.textContent = r.msg==="network"?"연결 오류. 다시 눌러 주세요.":errMsg(r);
+      if(["sold_out","item_not_now","not_enough","customer_is_seller","bad_seller","closed","shop_closed"].includes(r.msg)){
+        setTimeout(async()=>{ await this.refresh(); },300); }
+      return; }
+    $app.querySelector(".card").innerHTML = r.practice ? `<div class="result"><div class="e">🧪</div><h2>연습 결제 성공!</h2>
+        <p class="muted">Mock payment OK. 진짜 시장이었다면 ${W(r.points)} → <b>${W(r.after)}</b>${r.enough?"":" (돈이 부족해요!)"}</p>
+        <p style="font-size:22px"><b>"Thank you! Here you are."</b></p></div>`
+      : `<div class="result"><div class="e">🎉</div><h2>결제 완료! ${W(r.total)}</h2>
+        <p style="font-size:22px"><b>"Thank you! Here you are."</b></p>
+        <p class="muted">${esc(r.name)} 남은 돈 <b>${W(r.after)}</b> · 물건을 건네주세요</p></div>`;
+    setTimeout(async()=>{ this.resetSale(); await this.refresh(); if(location.hash.includes("shop")) this.draw(); }, 3500);
+  },
+
+  itemsView(){
+    const can=this.editable; const cols=COLORS();
+    return `<div class="card">
+      <h2 style="margin:0">🏷️ 우리 가게 스티커 가격표 <span class="muted small">Our price list</span></h2>
+      <div class="say" style="margin:12px 0">💡 물건에 색깔 스티커를 붙이고, 색깔마다 <b>정해진 범위 안에서</b> 모둠이 상의해 가격을 정해요.
+        <span class="small">손님은 스티커만 보고는 가격을 몰라요. 꼭 "How much~?"로 물어봐야 해요!</span></div>
+      ${can?"":`<p class="small zero">🔒 시장이 열려 있어서 가격은 선생님만 고칠 수 있어요.</p>`}
+      <table><tr><th>스티커</th><th>가격 범위</th><th>우리 가격 (원)</th><th>스티커 붙인 개수</th><th>팔림</th><th></th></tr>
+      ${cols.map(c=>{const i=this.items.find(x=>x.name===c.key)||{};
+        if(c.teacher) return `<tr><td>${dot(c)} <b>${esc(c.label)}</b></td><td class="muted small">선생님이 정해요</td>
+          <td>${i.price?W(i.price):"-"}</td><td>${i.stock??"-"}</td><td>${i.sold??0}</td><td></td></tr>`;
+        return `<tr><td>${dot(c)} <b>${esc(c.label)}</b> <span class="small muted">${esc(c.en||"")}</span></td><td class="small">${W(c.min)} ~ ${W(c.max)}</td>
+          <td><input id="cp_${c.key}" type="number" step="100" min="${c.min*100}" max="${c.max*100}" value="${i.price?i.price*100:""}" style="width:110px" ${can?"":"disabled"}></td>
+          <td><input id="cs_${c.key}" type="number" min="0" value="${i.stock??""}" style="width:80px" ${can?"":"disabled"}> 개</td>
+          <td>${i.sold??0}</td><td>${can?`<button class="btn sm" onclick="Shop.saveColor('${c.key}')">저장</button>`:""}</td></tr>`}).join("")}</table></div>`;
+  },
+  async saveColor(key){
+    const c=colorOf(key); const won=parseInt(document.getElementById("cp_"+key).value), st=parseInt(document.getElementById("cs_"+key).value);
+    if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요.");
+    if(!(st>=0)) return toast("스티커 붙인 개수를 넣어 주세요.");
+    if(won<c.min*100||won>c.max*100) return toast(`${c.label}은 ${W(c.min)} ~ ${W(c.max)} 사이로 정해요.`,3000);
+    const i=this.items.find(x=>x.name===key);
+    const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:this.shop,p_id:i?i.id:null,p_name:key,p_price:won/100,
+      p_stock:st,p_is_set:false,p_basket:0,p_pw:null});
+    if(!r.ok) return toast(errMsg(r),3000);
+    toast(`${c.label} ${W(won/100)} 저장!`); await this.refresh(); this.draw();
+  }
+};
+function itemModal(i, onSave, range){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML = `<div class="card"><h2 style="margin-top:0">${i.id?"상품 고치기":"상품 등록"} <span class="muted small">Item</span></h2>
+    <label class="f">상품 이름 (영어) Item name</label><input id="mi_n" style="width:100%" maxlength="40" value="${esc(i.name)}" placeholder="e.g. Pencils, Cute stickers">
+    <div class="row"><div><label class="f">가격 Price (원, 100원 단위)${range?` · <b style="color:var(--main)">${rangeText(range)}</b>`:""}</label><input id="mi_p" type="number" min="100" step="100" style="width:140px" value="${i.price?i.price*100:""}"></div>
+      <div><label class="f">개수 How many</label><input id="mi_s" type="number" min="0" style="width:120px" value="${esc(i.stock)}"></div></div>
+    <label class="f">종류 Type</label><div class="seg" id="mi_t"><button data-v="0" class="${!i.is_set?"on":""}">낱개 One (this)</button><button data-v="1" class="${i.is_set?"on":""}">SET (these)</button></div>
+    <label class="f">바구니 Basket</label><div class="seg" id="mi_b"><button data-v="1" class="${i.basket===1?"on":""}">🧺1 Round 1</button><button data-v="2" class="${i.basket===2?"on":""}">🧺2 Round 2</button></div>
+    <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn ghost" id="mi_c">취소</button><button class="btn" id="mi_ok">저장 Save</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelectorAll(".seg").forEach(sg=>sg.addEventListener("click",e=>{ if(e.target.dataset.v==null) return;
+    sg.querySelectorAll("button").forEach(x=>x.classList.remove("on")); e.target.classList.add("on"); }));
+  m.querySelector("#mi_c").onclick=()=>m.remove();
+  m.querySelector("#mi_ok").onclick=async()=>{
+    const v={name:m.querySelector("#mi_n").value.trim(), price:parseInt(m.querySelector("#mi_p").value)/100, stock:parseInt(m.querySelector("#mi_s").value),
+      is_set:m.querySelector("#mi_t .on").dataset.v==="1", basket:parseInt(m.querySelector("#mi_b .on").dataset.v)};
+    if(!v.name||!(v.price>0)||!(v.stock>=0)) return toast("이름·가격·개수를 확인해 주세요.");
+    if(!Number.isInteger(v.price)) return toast("가격은 100원 단위로 써 주세요.");
+    if(await onSave(v)) m.remove();
+  };
+  setTimeout(()=>m.querySelector("#mi_n").focus(),50);
+}
+
+/* ===== 역할 보기 (전자칠판) ===== */
+const Board = {
+  cls:null,
+  async start(c){
+    if(c){ this.cls=+c; return this.show(); }
+    const cs = await getClasses();
+    $app.innerHTML = `<div class="wrap">${topbar("📺 역할 보기","Who sells now?")}<div class="card">${classPicker(cs,"Board.pick")}</div></div>`;
+  },
+  pick(c){ go("board/"+c); },
+  async show(){
+    const load = async()=>{
+      let d; try{ d = await rpc("mkt_board",{p_class:this.cls}); }catch(e){ return; }
+      if(!d.ok) return;
+      const ph=d.phase; const n=d.shop_count;
+      const bannerBg = {closed:"#eee",practice:"#e6f0ff",r1:"#ffe9e4",r2:"#e3f6ec"}[ph];
+      const bannerTx = ph==="closed"?"🌙 준비 중 · Market Closed":ph==="practice"?"🧪 연습 시장 · Mock Market":
+        ph==="r1"?"🔔 Round 1":"🔔 Round 2";
+      const cols = Array.from({length:n},(_,i)=>i+1).map(s=>{
+        const mem=d.students.filter(x=>x.shop===s);
+        const closedShop = (ph==="r1"||ph==="r2") && d.open_shops && !d.open_shops.includes(s);
+        return `<div class="shopcol"><h3>🏪 ${esc(shopName(d,s))} ${closedShop?`<span class="pill p-closed">쉬는 가게</span>`:""}</h3>
+          ${mem.map(m=>{
+            const role = (ph==="r1"||ph==="r2") ? (m.seller?"s":"c") : "n";
+            const lbl = role==="s"?"🏪 판매 Seller":role==="c"?"🛒 손님 Customer":(m.half===1?"R1 판매":"R2 판매");
+            return `<div class="who ${role}"><span>${L(m)}</span><span class="r">${lbl}</span></div>`}).join("")}</div>`;
+      }).join("");
+      $app.innerHTML = `<div class="wrap">${topbar(`📺 ${this.cls}반 역할 보기`,"Find your number!")}
+        <div class="banner" style="background:${bannerBg}">${bannerTx}</div>
+        <div class="board" style="grid-template-columns:repeat(${Math.min(n,4)},1fr)">${cols}</div></div>`;
+    };
+    await load(); timers.push(setInterval(load, 5000));
+  }
+};
+
+/* ===== 선생님 ===== */
+const Teacher = {
+  pw:null, cls:null, d:null, tab:"control", classes:[],
+  async start(){
+    this.pw = ss.get("tpw");
+    const st = await rpc("mkt_admin_status");
+    this.classes = st.classes||[];
+    if(!st.has_pw) return this.setupView();
+    if(!this.pw) return this.loginView();
+    this.home();
+  },
+  setupView(){
+    $app.innerHTML = `<div class="wrap">${topbar("👩‍🏫 선생님 비밀번호 만들기","처음 한 번만")}
+      <div class="card" style="max-width:520px"><p>이 앱을 관리할 선생님 비밀번호를 정해요. (4자 이상)</p>
+      <input id="t1" type="password" placeholder="비밀번호" style="width:100%"><br><br>
+      <input id="t2" type="password" placeholder="한 번 더" style="width:100%"><br><br>
+      <button class="btn" onclick="Teacher.doSetup()">만들기</button></div></div>`;
+  },
+  async doSetup(){
+    const a=document.getElementById("t1").value, b=document.getElementById("t2").value;
+    if(a!==b) return toast("두 비밀번호가 달라요.");
+    const r=await rpc("mkt_admin_setup",{p_pw:a}); if(!r.ok) return toast(r.msg==="short"?"4자 이상으로 해 주세요.":"이미 비밀번호가 있어요.");
+    ss.set("tpw",a); this.start();
+  },
+  loginView(){
+    $app.innerHTML = `<div class="wrap">${topbar("👩‍🏫 선생님","Teacher")}
+      <div class="card" style="max-width:420px"><input id="tp" type="password" placeholder="선생님 비밀번호" style="width:100%"
+        onkeydown="if(event.key==='Enter')Teacher.login()"><br><br><button class="btn" onclick="Teacher.login()">들어가기</button></div></div>`;
+    setTimeout(()=>document.getElementById("tp")?.focus(),50);
+  },
+  async login(){
+    const p=document.getElementById("tp").value; const r=await rpc("mkt_admin_login",{p_pw:p});
+    if(!r.ok) return toast("비밀번호가 맞지 않아요."); ss.set("tpw",p); this.pw=p; this.home();
+  },
+  logout(){ ss.del("tpw"); this.pw=null; go(""); },
+  home(){
+    const last = ls.get("tcls", null);
+    if(last && this.classes.includes(last)) return this.openClass(last);
+    this.classList();
+  },
+  classList(){
+    $app.innerHTML = `<div class="wrap">${topbar("👩‍🏫 선생님","Teacher",`<button class="btn ghost sm" onclick="Teacher.logout()">로그아웃</button>`)}
+      <div class="card"><h2 style="margin-top:0">반 고르기</h2>
+      ${this.classes.length?`<div class="tiles">${this.classes.map(c=>`<button class="tile" onclick="Teacher.openClass(${c})">${c}반</button>`).join("")}</div>`:`<p class="muted">아직 반이 없어요.</p>`}
+      <div class="row" style="margin-top:16px"><input id="nc" type="number" min="1" placeholder="반 번호 (예: 1)" style="width:170px">
+        <button class="btn" onclick="Teacher.newClass()">+ 새 반 명단 넣기</button></div></div>
+      <div class="card" style="margin-top:14px"><h3 style="margin-top:0">선생님 비밀번호 바꾸기</h3>
+        <div class="row"><input id="np" type="password" placeholder="새 비밀번호"><button class="btn ghost" onclick="Teacher.changePw()">바꾸기</button></div></div></div>`;
+  },
+  async changePw(){ const v=document.getElementById("np").value; const r=await rpc("mkt_admin_change_pw",{p_pw:this.pw,p_new:v});
+    if(!r.ok) return toast(errMsg(r)); ss.set("tpw",v); this.pw=v; toast("바꿨어요."); },
+  newClass(){ const c=parseInt(document.getElementById("nc").value); if(!(c>0)) return toast("반 번호를 넣어 주세요.");
+    this.cls=c; this.d={exists:false,students:[],items:[],tx:[],shop_count:4,shop_names:[],phase:"closed"}; this.tab="roster"; this.draw(); },
+  async openClass(c){ clearTimers(); this.cls=c; ls.set("tcls",c); this.tab = this.tab||"control"; await this.load(); this.draw();
+    timers.push(setInterval(async()=>{ if(["control","students","stock","log"].includes(this.tab) && !document.querySelector(".modal") && !this.editing){ await this.load(); this.draw(); } }, 8000)); },
+  async load(){
+    const r = await rpc("mkt_admin_data",{p_pw:this.pw,p_class:this.cls});
+    if(!r.ok){ ss.del("tpw"); this.pw=null; return this.loginView(); }
+    try{ this.range = await rpc("mkt_price_range"); RANGE=this.range; }catch(e){}
+    this.d = r.exists ? r : {exists:false,students:[],items:[],tx:[],shop_count:4,shop_names:[],phase:"closed"};
+    if(!r.exists) this.tab="roster";
+  },
+  draw(){
+    const d=this.d; if(!d) return;
+    const tabs=[["control","🎛️ 운영"],["students","👧 학생"],["stock","🏷️ 가격·재고"],["auction","🔨 경매"],["donate","💝 후원"],["log","🧾 기록"],["roster","📋 명단 넣기"]];
+    const right = `${d.exists?phasePill(d.phase):""} <button class="btn ghost sm" onclick="ls.set('tcls',null);Teacher.classList()">반 바꾸기</button>
+      <button class="btn ghost sm" onclick="Teacher.logout()">로그아웃</button>`;
+    let body="";
+    if(this.tab==="control") body=this.controlView();
+    if(this.tab==="students") body=this.studentsView();
+    if(this.tab==="stock") body=this.stockView();
+    if(this.tab==="auction") body=this.auctionView();
+    if(this.tab==="log") body=this.logView();
+    if(this.tab==="roster") body=this.rosterView();
+    if(this.tab==="donate") body=this.donateView();
+    $app.innerHTML = `<div class="wrap">${topbar(`👩‍🏫 ${this.cls}반`,"Teacher",right)}
+      <div class="tabs">${tabs.map(([k,t])=>`<button class="${this.tab===k?"on":""}" ${!d.exists&&k!=="roster"?"disabled":""} onclick="Teacher.openTab('${k}')">${t}</button>`).join("")}</div>${body}</div>`;
+  },
+  controlView(){
+    const d=this.d; const n=d.shop_count;
+    const mode = d.open_shops ? "shop" : "half";
+    const st=d.students;
+    const noPin = st.filter(s=>!s.has_pin);
+    const live = d.phase==="r1"||d.phase==="r2";
+    const zeroServe = live ? st.filter(s=>s.seller && s.served===0) : [];
+    const zeroBuy = live ? st.filter(s=>!s.seller && s.bought===0) : [];
+    return `<div class="grid" style="grid-template-columns:1.2fr 1fr">
+      <div class="card"><h2 style="margin-top:0">시장 단계</h2>
+        <div class="row">${["closed","practice","r1","r2"].map(p=>`<button class="btn ${d.phase===p?"":"ghost"}" onclick="Teacher.setPhase('${p}')">${PHASE[p].ko}<span class="en">${PHASE[p].en}</span></button>`).join("")}</div>
+        <p class="muted small">준비 중: 상품 등록만 가능 · 연습: 결제해도 포인트가 줄지 않아요 · Round 1/2: 실제 포인트 결제</p>
+        <h3>진행 방식</h3>
+        <div class="seg"><button class="${mode==="half"?"on":""}" onclick="Teacher.setMode('half')">모둠 안에서 반씩 교대 (모든 가게 열림)</button>
+          <button class="${mode==="shop"?"on":""}" onclick="Teacher.setMode('shop')">가게 단위 교대 (열 가게 선택)</button></div>
+        ${mode==="shop"?`<p class="small">이번 라운드에 열 가게: ${Array.from({length:n},(_,i)=>i+1).map(s=>
+          `<label style="margin-right:10px"><input type="checkbox" ${d.open_shops.includes(s)?"checked":""} onchange="Teacher.toggleOpen(${s},this.checked)"> ${esc(shopName(d,s))}</label>`).join("")}
+          <br><span class="muted">라운드를 바꿀 때 열 가게도 바꿔 주세요.</span></p>`:
+          `<p class="muted small">각 모둠의 R1 판매 학생은 Round 1에, R2 판매 학생은 Round 2에 팔아요. 상품도 바구니 1·2로 나뉘어 팔려요. ('학생' 탭에서 바꿀 수 있어요)</p>`}
+        <h3>🏷️ 스티커 색깔 · 가격 범위</h3>
+        <table id="colTable" style="margin-top:8px"><tr><th>색</th><th>이름</th><th>영어</th><th>가격 범위 (원)</th><th>선생님만 (비싼 물건)</th><th></th></tr>
+        ${COLORS().map((c,k)=>`<tr data-k="${k}"><td><input type="color" value="${c.hex}" class="ct_hex" style="width:44px;padding:2px"></td>
+          <td><input class="ct_label" value="${esc(c.label)}" style="width:90px"></td><td><input class="ct_en" value="${esc(c.en||"")}" style="width:90px"></td>
+          <td>${c.teacher?`<span class="muted small">선생님이 정해요</span>`:`<input class="ct_min" type="number" step="100" value="${(c.min??(this.range&&this.range.min)??20)*100}" style="width:90px"> ~ <input class="ct_max" type="number" step="100" value="${(c.max??(this.range&&this.range.max)??70)*100}" style="width:90px">`}</td>
+          <td><input class="ct_t" type="checkbox" ${c.teacher?"checked":""}></td>
+          <td><button class="btn ghost sm" onclick="Teacher.delColor(${k})">빼기</button></td></tr>`).join("")}</table>
+        <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="Teacher.addColor()">+ 색 추가</button>
+          <button class="btn sm" onclick="Teacher.saveColors()">저장</button></div>
+        <p class="muted small">색깔(단계)마다 가격은 모둠이 그 범위 안에서 100원 단위로 정해요. '선생님만'에 체크한 색(⭐ 금색)은 '가격·재고' 탭에서 선생님이 가게별로 정해요.</p>
+        <h3>💝 우리 반 후원처</h3>
+        <input style="width:100%" value="${esc((d.charity||[])[0]||"")}" placeholder="해피빈 모금함 이름 (반 전체가 하나 정해요)" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.setCharity(this.value)">
+        <h3>가게 이름</h3>
+        <table>${Array.from({length:n},(_,i)=>i+1).map(s=>`<tr><td class="small muted">${s}모둠</td>
+          <td><input style="width:220px" value="${esc(d.shop_names[s-1]||"")}" placeholder="Shop ${s}" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.setShopName(${s},this.value)"></td></tr>`).join("")}</table>
+        <p class="muted small" style="margin-top:14px">📺 전자칠판에는 처음 화면 → '역할 보기' → ${this.cls}반을 띄워 두세요.</p>
+      </div>
+      <div class="card"><h2 style="margin-top:0">지금 확인할 것</h2>
+        <p>🔑 비밀번호 안 만든 학생: <b class="${noPin.length?"zero":""}">${noPin.length}명</b><br><span class="small muted">${noPin.map(L).join(", ")}</span></p>
+        ${live?`<p>🏪 아직 응대 0번인 판매자: <b class="${zeroServe.length?"zero":""}">${zeroServe.length}명</b><br><span class="small">${zeroServe.map(s=>`${L(s)}(${esc(shopName(d,s.shop))})`).join(", ")}</span></p>
+          <p>🛒 아직 구매 0번인 손님: <b class="${zeroBuy.length?"zero":""}">${zeroBuy.length}명</b><br><span class="small">${zeroBuy.map(L).join(", ")}</span></p>`:
+          `<p class="muted small">시장이 열리면 응대·구매 0번인 학생이 여기에 보여요.</p>`}
+        <p>🏷️ 다 팔린 스티커 색: <b>${d.items.filter(i=>i.stock>0&&i.stock-i.sold<=0).length}개</b></p>
+      </div></div>`;
+  },
+  async setClass(patch){
+    const d=this.d;
+    const body={p_pw:this.pw,p_class:this.cls,p_phase:patch.phase??d.phase,
+      p_open_shops: patch.open_shops!==undefined?patch.open_shops:d.open_shops,
+      p_shop_names: patch.shop_names??d.shop_names, p_shop_count:d.shop_count, p_charity: patch.charity??(d.charity||[])};
+    const r=await rpc("mkt_admin_set_class",body); if(!r.ok) return toast(errMsg(r));
+    await this.load(); this.draw();
+  },
+  setPhase(p){
+    if((p==="r1"||p==="r2") && !confirm(`${PHASE[p].ko}를 시작할까요? 이제부터 실제 포인트가 차감돼요.`)) return;
+    this.setClass({phase:p});
+  },
+  setMode(m){ this.setClass({open_shops: m==="half"?null:[1]}); },
+  toggleOpen(s,on){ let a=(this.d.open_shops||[]).filter(x=>x!==s); if(on) a.push(s); a.sort(); if(!a.length) return toast("최소 한 가게는 열어야 해요.") || this.draw(); this.setClass({open_shops:a}); },
+  readColors(){
+    return [...document.querySelectorAll("#colTable tr[data-k]")].map((tr,k)=>{
+      const old=COLORS()[+tr.dataset.k]||{}; const t=tr.querySelector(".ct_t").checked;
+      const mi=tr.querySelector(".ct_min"), ma=tr.querySelector(".ct_max");
+      const mn=mi?parseInt(mi.value):((old.min??20)*100), mx=ma?parseInt(ma.value):((old.max??70)*100);
+      return {key:old.key||("c"+Date.now()+k), label:tr.querySelector(".ct_label").value.trim()||"색", en:tr.querySelector(".ct_en").value.trim(),
+        hex:tr.querySelector(".ct_hex").value, teacher:t, min:t?null:mn/100, max:t?null:mx/100};
+    });
+  },
+  async saveColors(){
+    const cs=this.readColors(); const nt=cs.filter(c=>!c.teacher);
+    if(nt.some(c=>!(c.min>=1)||!(c.max>=c.min)||!Number.isInteger(c.min)||!Number.isInteger(c.max))) return toast("가격 범위를 100원 단위로, 최저가 더 작게 넣어 주세요.",3000);
+    const mn=Math.min(...nt.map(c=>c.min))*100, mx=Math.max(...nt.map(c=>c.max))*100;
+    const r=await rpc("mkt_admin_set_colors",{p_pw:this.pw,p_colors:cs}); if(!r.ok) return toast(errMsg(r));
+    await rpc("mkt_admin_set_price",{p_pw:this.pw,p_min:mn/100,p_max:mx/100});
+    this.range={...this.range,colors:cs,min:mn/100,max:mx/100}; RANGE=this.range; toast("저장했어요."); this.draw();
+  },
+  addColor(){ const cs=this.readColors(); cs.push({key:"c"+Date.now(),label:"새 색",en:"",hex:"#8e4ec6",min:this.range.min,max:this.range.max,teacher:false}); this.range.colors=cs; RANGE=this.range; this.draw(); },
+  delColor(k){ const cs=this.readColors(); const c=cs[k];
+    if(this.d.items.some(i=>i.name===c.key&&i.sold>0)) return toast("이미 팔린 색은 뺄 수 없어요.");
+    if(!confirm(`${c.label}을 뺄까요? (저장을 눌러야 반영돼요)`)) return; cs.splice(k,1); this.range.colors=cs; RANGE=this.range; this.draw(); },
+  setCharity(v){ this.editing=0; this.setClass({charity:[v.trim()]}); },
+  setShopName(s,v){ const a=Array.from({length:this.d.shop_count},(_,i)=>this.d.shop_names[i]||""); a[s-1]=v.trim(); this.setClass({shop_names:a}); },
+  openTab(k){ this.tab=k; if(k==="donate") return this.loadDonation(); this.draw(); },
+  async loadDonation(){
+    const r=await rpc("mkt_admin_donation",{p_pw:this.pw}); if(!r.ok) return toast(errMsg(r));
+    this.don=r; this.draw();
+  },
+  calcDonation(){
+    const r=this.don; if(!r) return null;
+    const units=Math.floor(r.total/100);
+    const rows=r.classes.map(c=>({class_no:c.class_no, charity:(c.charity||[])[0]||"", auction:+c.auction||0, n:+c.auction_n||0}));
+    const sum=rows.reduce((t,x)=>t+x.auction,0);
+    // 경매 금액 비율로 나누기 (최대 나머지 방식, 100원 = 콩 1개 단위)
+    rows.forEach(x=>{ const e=sum? units*x.auction/sum : 0; x.u=Math.floor(e); x.rem=e-x.u; });
+    let left=sum? units-rows.reduce((t,x)=>t+x.u,0) : 0;
+    rows.slice().sort((a,b)=>b.rem-a.rem).forEach(x=>{ if(left>0){ x.u++; left--; } });
+    rows.forEach(x=>{ x.won=x.u*100; x.ratio=sum? x.auction/sum : 0; });
+    return {total:r.total, sum, rows};
+  },
+  donateView(){
+    const c=this.calcDonation();
+    if(!c) return `<div class="card muted">불러오는 중…</div>`;
+    const byCharity={}; c.rows.forEach(x=>{ if(!x.won) return; const k=x.charity||"(후원처 미정)"; byCharity[k]=(byCharity[k]||0)+x.won; });
+    return `<div class="card"><h2 style="margin-top:0">💝 자선 경매 후원</h2>
+      <div class="row"><label>해피빈 후원 총액 <input id="dn_t" type="number" min="0" step="100" value="${c.total}" style="width:140px"> 원</label>
+        <button class="btn sm" onclick="Teacher.saveDonation()">저장</button>
+        <button class="btn ghost sm" onclick="Teacher.loadDonation()">🔄 새로 계산</button></div>
+      <p class="muted small">마켓 판매는 후원과 상관없어요. 마지막 자선 경매에서 모인 금액(취소 제외)의 비율대로 총액을 반마다 나눠요. 100원(해피빈 콩 1개) 단위예요.</p>
+      <table style="margin-top:10px"><tr><th>반</th><th>💝 후원처</th><th>경매 금액</th><th>비율</th><th>후원금</th></tr>
+      ${c.rows.map(x=>`<tr><td><b>${x.class_no}반</b></td><td>${x.charity?esc(x.charity):`<span class="zero">미정</span>`}</td>
+        <td>${W(x.auction)} <span class="muted small">(${x.n}건)</span></td><td>${(x.ratio*100).toFixed(1)}%</td><td><b>${x.won.toLocaleString("ko-KR")}원</b></td></tr>`).join("")||`<tr><td colspan="5" class="muted">아직 반이 없어요.</td></tr>`}
+      <tr><td colspan="2"><b>합계</b></td><td>${W(c.sum)}</td><td></td><td><b>${c.rows.reduce((t,x)=>t+x.won,0).toLocaleString("ko-KR")}원</b></td></tr></table>
+      ${c.sum?"":`<p class="muted small">아직 경매 기록이 없어요.</p>`}</div>
+      <div class="card" style="margin-top:14px"><h3 style="margin-top:0">후원처별 합계 (해피빈에서 이대로 후원)</h3>
+        <table>${Object.entries(byCharity).map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${v.toLocaleString("ko-KR")}원</b> (콩 ${v/100}개)</td></tr>`).join("")||`<tr><td class="muted">아직 경매가 없어요.</td></tr>`}</table>
+        <p class="muted small">순위 없이 반 순서로 보여 줘요. 같은 후원처를 고른 반이 있으면 합쳐서 보여 줘요.</p></div>`;
+  },
+  async saveDonation(){
+    const v=parseInt(document.getElementById("dn_t").value);
+    if(!(v>=0)||v%100) return toast("100원 단위로 넣어 주세요.");
+    const r=await rpc("mkt_admin_set_donation",{p_pw:this.pw,p_total:v}); if(!r.ok) return toast(errMsg(r));
+    toast("저장했어요."); this.loadDonation();
+  },
+  studentsView(){
+    const d=this.d;
+    return `<div class="card"><h2 style="margin-top:0">학생 <span class="muted small">숫자를 고치면 바로 저장돼요</span></h2>
+      <table><tr><th>번호</th><th>가게</th><th>판매 라운드</th><th>포인트</th><th>비밀번호</th><th>응대</th><th>구매</th></tr>
+      ${d.students.map(s=>`<tr><td><b>${L(s)}</b></td>
+        <td><select onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{shop:+this.value})">${Array.from({length:d.shop_count},(_,i)=>i+1).map(n=>`<option value="${n}" ${s.shop===n?"selected":""}>${esc(shopName(d,n))}</option>`).join("")}</select></td>
+        <td><div class="seg"><button class="${s.half===1?"on":""}" onclick="Teacher.upd('${s.id}',{half:1})">R1</button><button class="${s.half===2?"on":""}" onclick="Teacher.upd('${s.id}',{half:2})">R2</button></div></td>
+        <td><input type="number" value="${s.points}" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{points:+this.value})"> P <span class="muted small">(${W(s.points)})</span></td>
+        <td>${s.locked?`<span class="zero">잠김</span>`:s.has_pin?"✅":`<span class="muted">없음</span>`}
+          ${s.has_pin?`<button class="btn ghost sm" onclick="Teacher.resetPin('${s.id}','${L(s)}')">초기화</button>`:""}</td>
+        <td class="${s.served===0?"zero":""}">${s.served}</td><td class="${s.bought===0?"zero":""}">${s.bought}</td></tr>`).join("")}</table>
+      <p class="muted small">비밀번호를 잊은 학생은 '초기화' 후 처음 화면 → '내 비밀번호'에서 새로 만들면 돼요.</p></div>`;
+  },
+  async upd(id,p){
+    const r=await rpc("mkt_admin_update_student",{p_pw:this.pw,p_id:id,p_name:null,p_shop:p.shop??null,p_half:p.half??null,p_points:p.points??null});
+    if(!r.ok) return toast(errMsg(r)); this.editing=0; await this.load(); this.draw(); toast("저장했어요.",1200);
+  },
+  async resetPin(id,name){ if(!confirm(`${name}의 비밀번호를 초기화할까요?`)) return;
+    const r=await rpc("mkt_admin_reset_pin",{p_pw:this.pw,p_id:id}); if(!r.ok) return toast(errMsg(r)); await this.load(); this.draw(); },
+  stockView(){
+    const d=this.d; const n=d.shop_count; const cols=COLORS();
+    const sales = s => d.tx.filter(t=>(t.kind==="buy"||t.kind==="auction")&&!t.undone&&t.shop===s);
+    const cards = Array.from({length:n},(_,i)=>i+1).map(s=>{
+      const its=d.items.filter(i=>i.shop===s); const sl=sales(s);
+      const left=its.reduce((t,i)=>t+i.stock-i.sold,0), all=its.reduce((t,i)=>t+i.stock,0);
+      return `<div class="card"><h3 style="margin:0 0 6px">🏪 ${esc(shopName(d,s))} ${all>0&&left===0?`<span class="pill p-r1">SOLD OUT!</span>`:""}</h3>
+        <div class="muted small">매출 <b>${W(sl.reduce((t,x)=>t+x.amount,0))}</b> · 거래 ${sl.length}건 · 남은 물건 ${left}/${all}개</div>
+        <table style="margin-top:8px"><tr><th>스티커</th><th>가격 (원)</th><th>남음/전체</th><th></th></tr>
+        ${cols.map(c=>{const i=its.find(x=>x.name===c.key)||{};
+          return `<tr><td>${dot(c)} ${esc(c.label)}</td>
+          <td><input id="tp_${s}_${c.key}" type="number" step="100" value="${i.price?i.price*100:""}" style="width:100px"></td>
+          <td class="${i.stock!=null&&i.stock-i.sold<=0?"zero":""}">${i.stock!=null?`${i.stock-i.sold}/`:""}<input id="ts_${s}_${c.key}" type="number" min="0" value="${i.stock??""}" style="width:64px"></td>
+          <td><button class="btn ghost sm" onclick="Teacher.saveColorItem(${s},'${c.key}')">저장</button></td></tr>`}).join("")}</table></div>`;
+    }).join("");
+    return `<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. ⭐ 비싼 물건(무드등·디폼블록 액자 등)은 여기서 가게별로 정해 주세요.</p>
+      <div class="grid" style="grid-template-columns:repeat(2,1fr)">${cards}</div>`;
+  },
+  async saveColorItem(s,key){
+    const won=parseInt(document.getElementById(`tp_${s}_${key}`).value), st=parseInt(document.getElementById(`ts_${s}_${key}`).value);
+    if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요."); if(!(st>=0)) return toast("개수를 넣어 주세요.");
+    const i=this.d.items.find(x=>x.shop===s&&x.name===key);
+    const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:s,p_id:i?i.id:null,p_name:key,p_price:won/100,p_stock:st,p_is_set:false,p_basket:0,p_pw:this.pw});
+    if(!r.ok) return toast(errMsg(r)); toast("저장했어요."); await this.load(); this.draw();
+  },
+  auctionView(){
+    const d=this.d;
+    return `<div class="card" style="max-width:620px"><h2 style="margin-top:0">🔨 자선 경매 낙찰</h2>
+      <p class="muted small">낙찰된 학생과 금액을 넣으면 남은 포인트에서 차감돼요. 모인 금액은 우리 반 후원처${(d.charity||[])[0]?` (💝 ${esc(d.charity[0])})`:""}로 가요. "How much are these?" / "How much is this?"</p>
+      <label class="f">낙찰 학생</label><select id="au_s" style="width:100%">${d.students.map(s=>`<option value="${s.id}">${L(s)} (${W(s.points)})</option>`).join("")}</select>
+      <div class="row"><div><label class="f">낙찰 금액 (원, 100원 단위)</label><input id="au_a" type="number" min="100" step="100" style="width:160px"></div>
+        <div style="flex:1"><label class="f">상품 (메모)</label><input id="au_n" style="width:100%" placeholder="예: Toy Story stand"></div></div>
+      <button class="btn" style="margin-top:14px" onclick="Teacher.auction()">낙찰 · 차감하기</button></div>`;
+  },
+  async auction(){
+    const s=document.getElementById("au_s").value, won=parseInt(document.getElementById("au_a").value), n=document.getElementById("au_n").value;
+    const a=won/100; if(!(won>0)||!Number.isInteger(a)) return toast("금액은 100원 단위로 넣어 주세요.");
+    const st=this.d.students.find(x=>x.id===s);
+    if(!(a>0)) return toast("금액을 넣어 주세요.");
+    if(!confirm(`${L(st)}에게서 ${W(a)}을 차감할까요?`)) return;
+    const r=await rpc("mkt_admin_auction",{p_pw:this.pw,p_student:s,p_amount:a,p_note:n||null,p_shop:null});
+    if(!r.ok) return toast(errMsg(r)); toast(`낙찰! ${L(st)} 남은 돈 ${W(r.after)}`,3000); await this.load(); this.draw();
+  },
+  logView(){
+    const d=this.d; const k={buy:"구매",auction:"경매",adjust:"수정"};
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧾 거래 기록</h2>
+      <button class="btn ghost sm" onclick="Teacher.csv()">⬇️ 학생별 결과 CSV</button></div>
+      <p class="muted small">잘못된 결제는 '취소'를 누르면 포인트와 재고가 되돌아가요.</p>
+      <table><tr><th>시간</th><th>종류</th><th>손님</th><th>가게</th><th>상품</th><th>금액</th><th>판매자</th><th></th></tr>
+      ${d.tx.map(t=>`<tr class="${t.undone?"undone":""}"><td>${new Date(t.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}</td>
+        <td>${k[t.kind]}${t.phase?` <span class="muted small">${PHASE[t.phase]?.ko||""}</span>`:""}</td><td>${t.buyer_sno}번</td>
+        <td>${t.shop?esc(shopName(d,t.shop)):""}</td><td class="small">${t.items?t.items.map(x=>`${dot(colorOf(x.name))}${esc((colorOf(x.name)||{}).label||x.name)}×${x.qty}`).join(", "):esc(t.note||"")}</td>
+        <td><b>${t.kind==="adjust"?(t.amount>0?"-":"+")+W(Math.abs(t.amount)):"-"+W(t.amount)}</b></td><td>${esc(t.seller||"")}</td>
+        <td>${!t.undone&&t.kind!=="adjust"?`<button class="btn ghost sm" onclick="Teacher.undo(${t.id})">취소</button>`:t.undone?"취소됨":""}</td></tr>`).join("")||
+        `<tr><td colspan="8" class="muted">아직 기록이 없어요.</td></tr>`}</table></div>`;
+  },
+  async undo(id){ if(!confirm("이 거래를 취소할까요? 포인트와 재고가 되돌아가요.")) return;
+    const r=await rpc("mkt_admin_undo",{p_pw:this.pw,p_tx:id}); if(!r.ok) return toast(errMsg(r)); await this.load(); this.draw(); },
+  csv(){
+    const d=this.d;
+    const rows=[["번호","가게","판매라운드","남은포인트","응대","구매"],...d.students.map(s=>[s.sno,shopName(d,s.shop),"R"+s.half,s.points,s.served,s.bought])];
+    const txt="﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"})); a.download=`market_${this.cls}반.csv`; a.click();
+  },
+  rosterView(){
+    const d=this.d;
+    const sample = d.students.length ? d.students.map(s=>`${s.sno}\t${s.shop}\t${s.half||""}\t${s.points}`).join("\n") : "";
+    return `<div class="card"><h2 style="margin-top:0">📋 ${this.cls}반 명단 넣기</h2>
+      <p class="small">한 줄에 한 명씩 <b>번호, 모둠(가게) 번호, 판매 라운드(1 또는 2), 포인트</b> 순서로 붙여 넣어요. 엑셀·시트에서 칸을 복사해 붙여 넣으면 돼요.<br>
+      <span class="muted">🔒 이름은 저장하지 않아요. 반·번호로만 기록해요. (이름 칸이 섞여 있어도 이름은 버리고 번호·모둠·포인트만 저장해요)<br>
+      예) 51  1  2  120 → 51번, 1모둠, 2라운드에 팔기, 120포인트 · 번호가 이어지지 않아도 괜찮아요.<br>
+      라운드 칸을 빼고 세 칸(번호 모둠 포인트)만 넣으면 모둠 안에서 번호 순서대로 1·2가 번갈아 자동으로 정해져요.</span></p>
+      <div class="row"><label>가게(모둠) 수 <input id="ro_n" type="number" min="1" max="8" value="${d.shop_count||4}" style="width:80px"></label>
+        <label>기본금 (모든 학생에게 더할 포인트) <input id="ro_b" type="number" min="0" value="0" style="width:90px"> P</label>
+        <span class="muted small">화면에는 포인트 × 100원으로 보여요. 예) 250P → 25,000원</span></div>
+      <textarea id="ro_t" style="width:100%;height:280px;margin-top:10px;font-family:monospace" placeholder="51\t1\t1\t120">${esc(sample)}</textarea>
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="Teacher.importRoster()">명단 저장하기</button>
+        ${d.exists?`<span class="small zero">⚠️ 저장하면 이 반의 학생·비밀번호·거래 기록이 모두 새로 바뀌어요. (상품은 그대로)</span>`:""}</div>
+      ${d.exists?`<hr style="margin:24px 0;border:none;border-top:1px solid var(--line)"><button class="btn red sm" onclick="Teacher.delClass()">이 반 전체 지우기 (행사 끝난 뒤)</button>`:""}</div>`;
+  },
+  async importRoster(){
+    const n=parseInt(document.getElementById("ro_n").value)||4;
+    const base=Math.max(parseInt(document.getElementById("ro_b").value)||0,0);
+    const lines=document.getElementById("ro_t").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const rows=[]; const bad=[];
+    lines.forEach((l,i)=>{ const p=l.split(/\t|,|\s{1,}/).map(x=>x.trim()).filter(Boolean);
+      if(p.length<3){ bad.push(i+1); return; }
+      const nums=p.filter(x=>/^\d+$/.test(x)).map(Number);
+      let sno, shop, half=null, pts;
+      if(nums.length>=4){ [sno,shop,half,pts]=nums; if(half!==1&&half!==2){ bad.push(i+1); return; } }
+      else if(nums.length===3){ [sno,shop,pts]=nums; }
+      else { bad.push(i+1); return; }
+      if(!(sno>0)||!(shop>=1&&shop<=n)||!(pts>=0)) bad.push(i+1); else rows.push(Object.assign({sno,name:sno+"번",shop,points:pts+base}, half?{half}:{})); });
+    if(bad.length) return toast(`${bad.join(", ")}번째 줄을 확인해 주세요. (번호 모둠 라운드 포인트)`,4000);
+    if(new Set(rows.map(r=>r.sno)).size!==rows.length) return toast("같은 번호가 두 번 있어요.");
+    if(this.d.exists && !confirm("이 반의 학생·비밀번호·거래 기록이 모두 새로 바뀌어요. 계속할까요?")) return;
+    const r=await rpc("mkt_admin_import",{p_pw:this.pw,p_class:this.cls,p_rows:rows,p_shop_count:n});
+    if(!r.ok) return toast(errMsg(r));
+    if(!this.classes.includes(this.cls)) this.classes.push(this.cls);
+    ls.set("tcls",this.cls); toast(`${r.count}명을 저장했어요!`); this.tab="control"; await this.load(); this.draw();
+  },
+  async delClass(){
+    if(!confirm(`${this.cls}반의 학생·상품·기록을 모두 지울까요? 되돌릴 수 없어요.`)) return;
+    const r=await rpc("mkt_admin_delete_class",{p_pw:this.pw,p_class:this.cls}); if(!r.ok) return toast(errMsg(r));
+    this.classes=this.classes.filter(c=>c!==this.cls); ls.set("tcls",null); this.classList();
+  }
+};
+
+route();
+</script>
+</body>
+</html>
