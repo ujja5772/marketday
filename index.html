@@ -198,9 +198,11 @@ function route(){
   clearTimers(); document.querySelectorAll(".modal").forEach(m=>m.remove());
   const h = location.hash.replace(/^#\/?/,"");
   const [page, ...rest] = h.split("/");
+  // 가게로 정해 둔 크롬북은 가게·비밀번호·역할 보기 화면만 열려요 (다른 가게·선생님 화면 막기)
+  if(ls.get("shop",null) && !["shop","pin","board"].includes(page)){ if(location.hash!=="#shop") location.hash="shop"; else Shop.start(); return; }
   if(page==="shop") return Shop.start();
   if(page==="board") return Board.start(rest[0]);
-  if(page==="pin") return Pin.start();
+  if(page==="pin") return Pin.start(rest[0]);
   if(page==="teacher") return Teacher.start();
   Home();
 }
@@ -222,7 +224,8 @@ function Home(){
 /* ===== 비밀번호 화면 ===== */
 const Pin = {
   cls:null, st:null, data:null, pin:"", pin1:null, mode:null,
-  async start(){ this.cls=null; this.st=null; this.pin=""; this.pin1=null;
+  async start(c){ this.cls=null; this.st=null; this.pin=""; this.pin1=null;
+    if(c && +c>0) return this.pickClass(+c);
     $app.innerHTML = `<div class="wrap">${topbar("🔑 내 비밀번호","My PIN")}<div class="card muted">불러오는 중…</div></div>`;
     const cs = await getClasses();
     $app.innerHTML = `<div class="wrap">${topbar("🔑 내 비밀번호","My PIN")}
@@ -297,7 +300,13 @@ const Shop = {
         `<button class="tile" onclick="Shop.pickShop(${c},${n})">${esc(shopName(d,n))}<span class="n">${n}모둠</span></button>`).join("")}</div></div></div>`;
   },
   pickShop(c,n){ ls.set("shop",{c,s:n}); this.cls=c; this.shop=n; this.open(); },
-  reset(){ if(!confirm("이 크롬북의 가게 설정을 바꿀까요?")) return; ls.set("shop",null); this.choose(); },
+  async reset(){
+    const pw = prompt("가게를 바꾸려면 선생님 비밀번호를 넣어 주세요. (Teacher only)");
+    if(!pw) return;
+    try{ const r = await rpc("mkt_admin_login",{p_pw:pw}); if(!r.ok) return toast("선생님 비밀번호가 맞지 않아요.");
+    }catch(e){ return toast("인터넷 연결을 확인해 주세요."); }
+    ls.set("shop",null); toast("가게 설정을 풀었어요."); this.choose();
+  },
   async refresh(){
     try{
       const [b, it, rg] = await Promise.all([rpc("mkt_board",{p_class:this.cls}), rpc("mkt_shop_items",{p_class:this.cls,p_shop:this.shop}), rpc("mkt_price_range")]);
@@ -331,7 +340,7 @@ const Shop = {
   plural(){ return Object.values(this.cart).reduce((t,q)=>t+q,0)>1; },
   draw(){
     const b=this.board; if(!b) return;
-    const right = `${phasePill(b.phase)} <button class="btn ghost sm" onclick="Shop.reset()">⚙️ 가게 바꾸기</button>`;
+    const right = `${phasePill(b.phase)} <button class="btn ghost sm" onclick="go('pin')">🔑 비밀번호 Make PIN</button> <button class="btn ghost sm" onclick="Shop.reset()">🔒 가게 바꾸기 (선생님)</button>`;
     const tabs = `<div class="tabs"><button class="${this.tab==="sell"?"on":""}" onclick="Shop.setTab('sell')">💳 판매 Sell</button>
       <button class="${this.tab==="items"?"on":""}" onclick="Shop.setTab('items')">🏷️ 가격표 Price list</button></div>`;
     const ch = (b.charity||[])[0];
@@ -505,7 +514,7 @@ const Board = {
         return `<div class="shopcol"><h3>🏪 ${esc(shopName(d,s))} ${closedShop?`<span class="pill p-closed">쉬는 가게</span>`:""}</h3>
           ${mem.map(m=>{
             const role = (ph==="r1"||ph==="r2") ? (m.seller?"s":"c") : "n";
-            const lbl = role==="s"?"🏪 판매 Seller":role==="c"?"🛒 손님 Customer":(m.half===1?"R1 판매":"R2 판매");
+            const lbl = role==="s"?"🏪 주인 Owner":role==="c"?"🛒 손님 Customer":(m.half==null?"🤫 곧 공개":(m.half===1?"R1 🏪주인 · R2 🛒손님":"R1 🛒손님 · R2 🏪주인"));
             return `<div class="who ${role}"><span>${L(m)}</span><span class="r">${lbl}</span></div>`}).join("")}</div>`;
       }).join("");
       $app.innerHTML = `<div class="wrap">${topbar(`📺 ${this.cls}반 역할 보기`,"Find your number!")}
@@ -576,11 +585,12 @@ const Teacher = {
     if(!r.ok){ ss.del("tpw"); this.pw=null; return this.loginView(); }
     try{ this.range = await rpc("mkt_price_range"); RANGE=this.range; }catch(e){}
     this.d = r.exists ? r : {exists:false,students:[],items:[],tx:[],shop_count:4,shop_names:[],phase:"closed"};
+    if(r.exists){ try{ const b=await rpc("mkt_board",{p_class:this.cls}); this.d.show_half=!!(b&&b.show_half); }catch(e){} }
     if(!r.exists) this.tab="roster";
   },
   draw(){
     const d=this.d; if(!d) return;
-    const tabs=[["control","🎛️ 운영"],["students","👧 학생"],["stock","🏷️ 가격·재고"],["auction","🔨 경매"],["donate","💝 후원"],["log","🧾 기록"],["roster","📋 명단 넣기"]];
+    const tabs=[["control","🎛️ 운영"],["students","👧 학생"],["stock","🏷️ 가격·재고"],["log","🧾 기록"],["qr","📱 QR"],["roster","📋 명단 넣기"]];
     const right = `${d.exists?phasePill(d.phase):""} <button class="btn ghost sm" onclick="ls.set('tcls',null);Teacher.classList()">반 바꾸기</button>
       <button class="btn ghost sm" onclick="Teacher.logout()">로그아웃</button>`;
     let body="";
@@ -591,8 +601,10 @@ const Teacher = {
     if(this.tab==="log") body=this.logView();
     if(this.tab==="roster") body=this.rosterView();
     if(this.tab==="donate") body=this.donateView();
+    if(this.tab==="qr") body=this.qrView();
     $app.innerHTML = `<div class="wrap">${topbar(`👩‍🏫 ${this.cls}반`,"Teacher",right)}
       <div class="tabs">${tabs.map(([k,t])=>`<button class="${this.tab===k?"on":""}" ${!d.exists&&k!=="roster"?"disabled":""} onclick="Teacher.openTab('${k}')">${t}</button>`).join("")}</div>${body}</div>`;
+    if(this.tab==="qr") this.drawQR();
   },
   controlView(){
     const d=this.d; const n=d.shop_count;
@@ -612,7 +624,10 @@ const Teacher = {
         ${mode==="shop"?`<p class="small">이번 라운드에 열 가게: ${Array.from({length:n},(_,i)=>i+1).map(s=>
           `<label style="margin-right:10px"><input type="checkbox" ${d.open_shops.includes(s)?"checked":""} onchange="Teacher.toggleOpen(${s},this.checked)"> ${esc(shopName(d,s))}</label>`).join("")}
           <br><span class="muted">라운드를 바꿀 때 열 가게도 바꿔 주세요.</span></p>`:
-          `<p class="muted small">각 모둠의 R1 판매 학생은 Round 1에, R2 판매 학생은 Round 2에 팔아요. 상품도 바구니 1·2로 나뉘어 팔려요. ('학생' 탭에서 바꿀 수 있어요)</p>`}
+          `<div class="row" style="margin:6px 0"><b>역할 보기 화면에 주인·손님 라운드</b>
+            <div class="seg"><button class="${d.show_half?"":"on"}" onclick="Teacher.setShowHalf(false)">🤫 숨기기</button><button class="${d.show_half?"on":""}" onclick="Teacher.setShowHalf(true)">👀 보여 주기</button></div></div>
+          <p class="muted small">숨겨 두면 역할 보기 화면에 "곧 공개"로 나와요. 연습 시장이나 Round를 시작하면 자동으로 보여요.</p>
+          <p class="muted small">각 모둠의 R1 판매 학생은 Round 1에, R2 판매 학생은 Round 2에 팔아요. 상품도 바구니 1·2로 나뉘어 팔려요. ('학생' 탭에서 바꿀 수 있어요)</p>`}
         <h3>🏷️ 스티커 색깔 · 가격 범위</h3>
         <table id="colTable" style="margin-top:8px"><tr><th>색</th><th>이름</th><th>영어</th><th>가격 범위 (원)</th><th>선생님만 (비싼 물건)</th><th></th></tr>
         ${COLORS().map((c,k)=>`<tr data-k="${k}"><td><input type="color" value="${c.hex}" class="ct_hex" style="width:44px;padding:2px"></td>
@@ -623,8 +638,6 @@ const Teacher = {
         <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="Teacher.addColor()">+ 색 추가</button>
           <button class="btn sm" onclick="Teacher.saveColors()">저장</button></div>
         <p class="muted small">색깔(단계)마다 가격은 모둠이 그 범위 안에서 100원 단위로 정해요. '선생님만'에 체크한 색(⭐ 금색)은 '가격·재고' 탭에서 선생님이 가게별로 정해요.</p>
-        <h3>💝 우리 반 후원처</h3>
-        <input style="width:100%" value="${esc((d.charity||[])[0]||"")}" placeholder="해피빈 모금함 이름 (반 전체가 하나 정해요)" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.setCharity(this.value)">
         <h3>가게 이름</h3>
         <table>${Array.from({length:n},(_,i)=>i+1).map(s=>`<tr><td class="small muted">${s}모둠</td>
           <td><input style="width:220px" value="${esc(d.shop_names[s-1]||"")}" placeholder="Shop ${s}" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.setShopName(${s},this.value)"></td></tr>`).join("")}</table>
@@ -650,6 +663,7 @@ const Teacher = {
     if((p==="r1"||p==="r2") && !confirm(`${PHASE[p].ko}를 시작할까요? 이제부터 실제 포인트가 차감돼요.`)) return;
     this.setClass({phase:p});
   },
+  async setShowHalf(v){ const r=await rpc("mkt_admin_set_show_half",{p_pw:this.pw,p_class:this.cls,p_show:v}); if(!r.ok) return toast(errMsg(r)); toast(v?"역할 보기 화면에 R1/R2를 보여 줘요.":"R1/R2를 숨겼어요."); await this.load(); this.draw(); },
   setMode(m){ this.setClass({open_shops: m==="half"?null:[1]}); },
   toggleOpen(s,on){ let a=(this.d.open_shops||[]).filter(x=>x!==s); if(on) a.push(s); a.sort(); if(!a.length) return toast("최소 한 가게는 열어야 해요.") || this.draw(); this.setClass({open_shops:a}); },
   readColors(){
@@ -719,10 +733,10 @@ const Teacher = {
   studentsView(){
     const d=this.d;
     return `<div class="card"><h2 style="margin-top:0">학생 <span class="muted small">숫자를 고치면 바로 저장돼요</span></h2>
-      <table><tr><th>번호</th><th>가게</th><th>판매 라운드</th><th>포인트</th><th>비밀번호</th><th>응대</th><th>구매</th></tr>
+      <table><tr><th>번호</th><th>가게</th><th>가게 주인 라운드</th><th>포인트</th><th>비밀번호</th><th>응대</th><th>구매</th></tr>
       ${d.students.map(s=>`<tr><td><b>${L(s)}</b></td>
         <td><select onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{shop:+this.value})">${Array.from({length:d.shop_count},(_,i)=>i+1).map(n=>`<option value="${n}" ${s.shop===n?"selected":""}>${esc(shopName(d,n))}</option>`).join("")}</select></td>
-        <td><div class="seg"><button class="${s.half===1?"on":""}" onclick="Teacher.upd('${s.id}',{half:1})">R1</button><button class="${s.half===2?"on":""}" onclick="Teacher.upd('${s.id}',{half:2})">R2</button></div></td>
+        <td><div class="seg"><button class="${s.half===1?"on":""}" onclick="Teacher.upd('${s.id}',{half:1})">R1 주인</button><button class="${s.half===2?"on":""}" onclick="Teacher.upd('${s.id}',{half:2})">R2 주인</button></div></td>
         <td><input type="number" value="${s.points}" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{points:+this.value})"> P <span class="muted small">(${W(s.points)})</span></td>
         <td>${s.locked?`<span class="zero">잠김</span>`:s.has_pin?"✅":`<span class="muted">없음</span>`}
           ${s.has_pin?`<button class="btn ghost sm" onclick="Teacher.resetPin('${s.id}','${L(s)}')">초기화</button>`:""}</td>
@@ -778,6 +792,37 @@ const Teacher = {
     const r=await rpc("mkt_admin_auction",{p_pw:this.pw,p_student:s,p_amount:a,p_note:n||null,p_shop:null});
     if(!r.ok) return toast(errMsg(r)); toast(`낙찰! ${L(st)} 남은 돈 ${W(r.after)}`,3000); await this.load(); this.draw();
   },
+  qrKind:"pin",
+  qrLinks(){ const base=location.origin+location.pathname; const c=this.cls;
+    return {pin:{t:`${c}반 내 비밀번호`,en:"My PIN",url:`${base}#pin/${c}`,note:"학생이 찍으면 우리 반 번호 고르기 화면이 바로 열려요."},
+            board:{t:`${c}반 역할 보기`,en:"Who's the owner?",url:`${base}#board/${c}`,note:"학생 폰·크롬북으로 주인/손님을 확인할 수 있어요."},
+            home:{t:"English Market Day",en:"Start",url:base,note:"처음 화면이 열려요."}}; },
+  qrView(){ const L=this.qrLinks(); const k=this.qrKind; const q=L[k];
+    return `<div class="card"><h2 style="margin-top:0">📱 학생용 QR</h2>
+      <div class="seg" style="margin-bottom:14px">${Object.entries({pin:"🔑 내 비밀번호",board:"📺 역할 보기",home:"🏠 처음 화면"}).map(([kk,t])=>`<button class="${k===kk?"on":""}" onclick="Teacher.qrKind='${kk}';Teacher.draw()">${t}</button>`).join("")}</div>
+      <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+        <div id="qrbox" style="background:#fff;padding:16px;border-radius:12px;border:1px solid var(--line)"></div>
+        <div><h2 style="margin:0 0 6px">${esc(q.t)}</h2><p class="muted" style="margin:0 0 10px">${esc(q.en)}</p>
+          <p class="small" style="word-break:break-all;max-width:420px">${esc(q.url)}</p><p class="small muted">${q.note}</p>
+          <div class="row"><button class="btn" onclick="Teacher.printQR()">🖨️ A4로 크게 인쇄</button>
+          <button class="btn ghost sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${q.url}').then(()=>toast('주소를 복사했어요.'))">주소 복사</button></div></div></div>
+      <p class="muted small" style="margin-top:14px">반을 바꾸면 그 반의 QR이 만들어져요. (위 '반 바꾸기')</p></div>`; },
+  loadQRLib(){ return window.QRCode ? Promise.resolve() : new Promise((ok,no)=>{ const sc=document.createElement("script");
+    sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); },
+  async drawQR(){ const box=document.getElementById("qrbox"); if(!box) return;
+    try{ await this.loadQRLib(); }catch(e){ box.textContent="QR을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."; return; }
+    box.innerHTML=""; new QRCode(box,{text:this.qrLinks()[this.qrKind].url,width:280,height:280,correctLevel:QRCode.CorrectLevel.M}); },
+  async printQR(){ const q=this.qrLinks()[this.qrKind];
+    try{ await this.loadQRLib(); }catch(e){ return toast("QR을 불러오지 못했어요."); }
+    const tmp=document.createElement("div"); new QRCode(tmp,{text:q.url,width:900,height:900,correctLevel:QRCode.CorrectLevel.M});
+    await new Promise(r=>setTimeout(r,300));
+    const c=tmp.querySelector("canvas"); const img=c?c.toDataURL("image/png"):(tmp.querySelector("img")||{}).src;
+    const w=window.open("","_blank"); if(!w) return toast("팝업이 막혀 있어요. 팝업을 허용해 주세요.");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(q.t)} QR</title>
+      <style>@page{size:A4;margin:12mm}body{font-family:sans-serif;text-align:center;margin:0}h1{font-size:44pt;margin:6mm 0 2mm}p{font-size:20pt;margin:0 0 6mm;color:#444}img{width:165mm;height:165mm}.u{font-size:10pt;color:#777;margin-top:4mm;word-break:break-all}</style></head>
+      <body><h1>${esc(q.t)}</h1><p>${esc(q.en)} · 카메라로 찍어요!</p><img src="${img}"><div class="u">${esc(q.url)}</div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+    w.document.close(); },
   logView(){
     const d=this.d; const k={buy:"구매",auction:"경매",adjust:"수정"};
     return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🧾 거래 기록</h2>
@@ -803,7 +848,7 @@ const Teacher = {
     const d=this.d;
     const sample = d.students.length ? d.students.map(s=>`${s.sno}\t${s.shop}\t${s.half||""}\t${s.points}`).join("\n") : "";
     return `<div class="card"><h2 style="margin-top:0">📋 ${this.cls}반 명단 넣기</h2>
-      <p class="small">한 줄에 한 명씩 <b>번호, 모둠(가게) 번호, 판매 라운드(1 또는 2), 포인트</b> 순서로 붙여 넣어요. 엑셀·시트에서 칸을 복사해 붙여 넣으면 돼요.<br>
+      <p class="small">한 줄에 한 명씩 <b>번호, 모둠(가게) 번호, 주인 라운드(1 또는 2: 그 라운드에 가게 주인), 포인트</b> 순서로 붙여 넣어요. 엑셀·시트에서 칸을 복사해 붙여 넣으면 돼요.<br>
       <span class="muted">🔒 이름은 저장하지 않아요. 반·번호로만 기록해요. (이름 칸이 섞여 있어도 이름은 버리고 번호·모둠·포인트만 저장해요)<br>
       예) 51  1  2  120 → 51번, 1모둠, 2라운드에 팔기, 120포인트 · 번호가 이어지지 않아도 괜찮아요.<br>
       라운드 칸을 빼고 세 칸(번호 모둠 포인트)만 넣으면 모둠 안에서 번호 순서대로 1·2가 번갈아 자동으로 정해져요.</span></p>
