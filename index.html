@@ -785,7 +785,12 @@ const Teacher = {
   stockView(){
     const d=this.d; const n=d.shop_count; const cols=COLORS();
     const sales = s => d.tx.filter(t=>(t.kind==="buy"||t.kind==="auction")&&!t.undone&&t.shop===s);
-    const cards = Array.from({length:n},(_,i)=>i+1).map(s=>{
+    const only=this.stockShop||0;  // 0 = 모든 가게, 1~n = 한 가게만
+    const pick=`<div class="row" style="margin:0 0 12px;gap:6px"><b>👀 보기:</b>
+      <button class="btn ${only?"ghost":""} sm" onclick="Teacher.stockShop=0;Teacher.dirty=0;Teacher.draw()">모든 가게</button>
+      ${Array.from({length:n},(_,i)=>i+1).map(s=>`<button class="btn ${only===s?"":"ghost"} sm" onclick="Teacher.stockShop=${s};Teacher.dirty=0;Teacher.draw()">${esc(shopName(d,s))}만</button>`).join("")}
+      <span class="muted small">모둠과 가격을 의논할 때는 그 가게만 띄우세요.</span></div>`;
+    const cards = Array.from({length:n},(_,i)=>i+1).filter(s=>!only||s===only).map(s=>{
       const its=d.items.filter(i=>i.shop===s); const sl=sales(s);
       const left=its.reduce((t,i)=>t+i.stock-i.sold,0), all=its.reduce((t,i)=>t+i.stock,0);
       const soldR=(key,ph)=>sl.filter(t=>t.phase===ph&&t.items).reduce((a,t)=>a+t.items.filter(x=>x.name===key).reduce((b,x)=>b+(x.qty||0),0),0);
@@ -803,11 +808,13 @@ const Teacher = {
           <td class="${i.stock!=null&&i.stock-i.sold<=0?"zero":""}">${i.stock!=null?`${i.stock-i.sold}/${i.stock}`:"-"}</td>
           <td><button class="btn ghost sm" onclick="Teacher.saveColorItem(${s},'${c.key}')">저장</button></td></tr>`}).join("")}</table></div>`;
     }).join("");
+    const printBtn=`<div class="row" style="margin:0 0 12px"><button class="btn sm" onclick="Teacher.printSuggest()">🖨️ 모둠별 추천 가격표 인쇄</button>
+      <span class="muted small">가게마다 한 장씩, 그 가게 가격만 나와요. 모둠이 고를 칸에 표시해서 내면 선생님이 아래 칸에서 고쳐 주세요.</span></div>`;
     const resetBtns=`<div class="row" style="margin:0 0 12px"><span class="muted small">🧹 가격표 초기화:</span>
       ${Array.from({length:n},(_,i)=>i+1).map(s=>`<button class="btn ghost sm" onclick="Teacher.resetItems(${s})">${esc(shopName(d,s))}</button>`).join("")}
       <button class="btn red sm" onclick="Teacher.resetItems(null)">${this.cls}반 전체</button></div>`;
-    return `${this.priceCheckView()}${resetBtns}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 선택이에요. 필요한 가게만 여기서 가격·개수를 넣으면 그 가게에만 S가 생겨요.</p>
-      <div class="grid" style="grid-template-columns:repeat(2,1fr)">${cards}</div>`;
+    return `${pick}${this.priceCheckView(only)}${printBtn}${resetBtns}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 선택이에요. 필요한 가게만 여기서 가격·개수를 넣으면 그 가게에만 S가 생겨요.</p>
+      <div class="grid" style="grid-template-columns:repeat(${only?1:2},1fr)">${cards}</div>`;
   },
   /* 가격 점검: 반 학생 돈과 가게 물건 값을 비교해 조언 */
   priceCheck(){
@@ -817,15 +824,16 @@ const Teacher = {
     const left=i=>Math.max(i.stock-(i.sold||0),0);
     const goods=its.reduce((t,i)=>t+i.price*left(i),0);
     const cnt=its.reduce((t,i)=>t+left(i),0);
-    const factor=goods>0?Math.min(Math.max(money*TARGET/goods,0.5),1.6):1;
+    const fx=ls.get("fix_"+this.cls,null);  // 가게별로 하나씩 적용 중이면 처음 비율을 그대로 써요
+    const factor=fx?fx.f:(goods>0?Math.min(Math.max(money*TARGET/goods,0.5),1.6):1);
     const r100=v=>Math.max(Math.round(v),1);
-    const suggest=i=>{ const c=colorOf(i.name); if(!c||c.teacher) return i.price; return Math.min(Math.max(r100(i.price*factor),c.min),c.max); };
+    const suggest=i=>{ const c=colorOf(i.name); if(!c||c.teacher||(fx&&fx.done.includes(i.shop))) return i.price; return Math.min(Math.max(r100(i.price*factor),c.min),c.max); };
     const shops=Array.from({length:n},(_,k)=>k+1).map(sh=>{ const si=its.filter(i=>i.shop===sh);
       const need=COLORS().filter(c=>!c.teacher); const done=need.every(c=>si.some(i=>i.name===c.key));
       return {sh, goods:si.reduce((t,i)=>t+i.price*left(i),0), cnt:si.reduce((t,i)=>t+left(i),0), items:si, done}; });
-    return {money,goods,cnt,factor,ratio:money?goods/money:0,suggest,shops,students:d.students.length,TARGET};
+    return {money,goods,cnt,factor,fx,ratio:fx?fx.r:(money?goods/money:0),suggest,shops,students:d.students.length,TARGET};
   },
-  priceCheckView(){
+  priceCheckView(only){
     const P=this.priceCheck(); if(!P.students) return "";
     if(!P.goods) return `<div class="card"><h2 style="margin-top:0">📊 가격 점검</h2><p class="muted">가게들이 가격과 개수를 넣으면 여기서 반 학생들 돈과 비교해 드려요.</p></div>`;
     const pct=Math.round(P.ratio*100), avgMoney=Math.round(P.money/P.students), avgPrice=Math.round(P.goods/Math.max(P.cnt,1));
@@ -836,10 +844,10 @@ const Teacher = {
       msg=`<b>물건 값이 학생 돈보다 꽤 적어요.</b> 가격을 <b>약 ${Math.round((P.factor-1)*100)}%</b> 올려도 돼요.<br>이대로면 물건이 빨리 떨어지고, 한 명당 평균 <b>${W(Math.round((P.money*P.TARGET-P.goods)/P.students))}</b>쯤 남아요.`; }
     else { tone="#e3f6ec"; msg=`<b>적당해요!</b> 학생 돈의 ${pct}% 정도가 물건 값이라, 대부분 팔리고 돈도 크게 남지 않아요.`; }
     const avgShop=P.goods/P.shops.length;
-    const shopRows=P.shops.map(S=>{ const diff=avgShop?Math.round((S.goods/avgShop-1)*100):0;
+    const shopRows=P.shops.filter(S=>!only||S.sh===only).map(S=>{ const diff=avgShop?Math.round((S.goods/avgShop-1)*100):0;
       const flag = Math.abs(diff)>=30 ? `<span class="zero">${diff>0?"다른 가게보다 비싸요":"다른 가게보다 싸요"} (${diff>0?"+":""}${diff}%)</span>` : `<span class="muted">비슷해요</span>`;
       const ch=S.items.map(i=>({i,c:colorOf(i.name),to:P.suggest(i)})).filter(x=>x.to!==x.i.price);
-      const sugg = (Math.abs(P.ratio-1)>0.10||Math.abs(diff)>=30) && ch.length ? ch.map(x=>`<b>${esc(x.c?x.c.label:x.i.name)}</b> ${W(x.i.price)} → <b>${W(x.to)}</b>`).join(" · ") : `<span class="muted">그대로 좋아요</span>`;
+      const sugg = P.fx&&P.fx.done.includes(S.sh) ? `<span style="color:var(--green);font-weight:700">✔ 추천 가격 적용함</span>` : (Math.abs(P.ratio-1)>0.10||Math.abs(diff)>=30) && ch.length ? ch.map(x=>`<b>${esc(x.c?x.c.label:x.i.name)}</b> ${W(x.i.price)} → <b>${W(x.to)}</b>`).join(" · ") : `<span class="muted">그대로 좋아요</span>`;
       return `<tr><td><b>${esc(shopName(this.d,S.sh))}</b></td><td>${S.done?`<span style="color:var(--green);font-weight:700">입력 끝</span>`:`<span class="zero">입력 중</span>`}</td><td>${W(S.goods)} <span class="muted small">(${S.cnt}개)</span></td><td>${flag}</td><td class="small">${sugg}</td></tr>`; }).join("");
     const doneN=P.shops.filter(S=>S.done).length, allDone=doneN===P.shops.length;
     const anyCh=P.shops.some(S=>S.items.some(i=>P.suggest(i)!==i.price));
@@ -851,22 +859,50 @@ const Teacher = {
       <div style="background:${tone};border-radius:12px;padding:12px 16px;margin-bottom:12px">${msg}</div>
       <table><tr><th>가게</th><th>입력</th><th>물건 값</th><th>다른 가게와 비교</th><th>추천 가격 (범위 안에서, 100원 단위)</th></tr>${shopRows}</table>
       <div class="row" style="margin-top:12px">
-        ${allDone?(anyCh&&Math.abs(P.ratio-1)>0.10?`<button class="btn" onclick="Teacher.applySuggestAll()">모든 가게에 추천 가격 한꺼번에 적용</button>`:`<span class="muted">조정할 필요가 없어요.</span>`)
+        ${allDone?(anyCh&&Math.abs(P.ratio-1)>0.10?(only?`<button class="btn" onclick="Teacher.applySuggestAll(${only})">이 가게에 추천 가격 적용</button> <span class="muted small">반 전체를 보고 계산한 비율이라, 가게마다 하나씩 적용해도 괜찮아요.</span>`:`<button class="btn" onclick="Teacher.applySuggestAll()">모든 가게에 추천 가격 한꺼번에 적용</button>`):`<span class="muted">조정할 필요가 없어요.</span>`)
           :`<span class="zero">${P.shops.length-doneN}개 가게가 아직 입력 중이에요.</span> <span class="muted small">모든 가게가 A~D 가격·개수를 넣으면 한꺼번에 적용할 수 있어요.</span>`}
       </div>
       <p class="muted small" style="margin-top:8px">학생들이 돈의 약 95%를 쓴다고 보고 계산했어요. 추천 가격은 등급 범위를 넘지 않게 맞췄어요. S 등급(특별 가격)은 그대로 두었어요.</p></div>`;
   },
+  // 모둠별 전·후 가격표 (가게마다 A4 한 장, 다른 가게 가격은 안 나와요)
+  printSuggest(){
+    const P=this.priceCheck(), d=this.d;
+    const rng=c=>c.teacher?"선생님이 정해요":`${W(c.min)} ~ ${W(c.max)}`;
+    const pages=P.shops.filter(S=>S.items.length).map(S=>{
+      const rows=COLORS().map(c=>{ const i=S.items.find(x=>x.name===c.key); if(!i) return "";
+        const to=P.suggest(i), same=to===i.price;
+        return `<tr><td class="g">${esc(c.label)}</td><td class="r">${rng(c)}</td><td class="n">${W(i.price)}</td>
+          <td class="n b">${same?"그대로":W(to)}</td><td class="n">${i.stock_r1??"-"} / ${i.stock_r2??"-"}</td>
+          <td class="ch">${same?"□ 그대로":"□ 지금 가격<br>□ 추천 가격"}<br>□ 직접: ________원</td></tr>`; }).join("");
+      return `<section><h1>${esc(d.class_no||this.cls)}반 · ${esc(shopName(d,S.sh))} 가격 다시 보기</h1>
+        <p class="t">🤫 우리 가게만 봐요! 다른 가게에 보여 주지 마세요.</p>
+        <p>반 친구들이 가진 돈에 비해 물건 값이 ${P.ratio>1.1?"<b>조금 비싸요</b>":P.ratio<0.8?"<b>조금 싸요</b>":"<b>적당해요</b>"}. 선생님이 추천 가격을 계산했어요.<br>
+        우리 물건이 <b>더 좋다면 지금 가격</b>을, 아니면 <b>추천 가격</b>을 골라요. 직접 정해도 돼요. <b>가격 범위 안에서, 100원 단위로</b> 정해요.</p>
+        <table><tr><th>등급</th><th>가격 범위</th><th>지금 가격</th><th>추천 가격</th><th>개수<br>1R / 2R</th><th>우리의 결정 (✔ 하나)</th></tr>${rows}</table>
+        <div class="f">모둠장 이름: ____________ &nbsp;&nbsp; 모둠 친구들 확인: □ □ □ □ □ &nbsp;&nbsp; 선생님 확인: ______</div></section>`; }).join("");
+    if(!pages) return toast("아직 가격이 들어온 가게가 없어요.");
+    const w=window.open("","_blank"); if(!w) return toast("팝업이 막혀 있어요. 팝업을 허용해 주세요.");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${this.cls}반 모둠별 추천 가격표</title>
+      <style>@page{size:A4;margin:14mm}body{font-family:sans-serif;margin:0;color:#222}section{page-break-after:always}section:last-child{page-break-after:auto}
+      h1{font-size:24pt;margin:0 0 3mm}.t{font-size:14pt;color:#c0392b;font-weight:700;margin:0 0 4mm}p{font-size:13pt;line-height:1.6;margin:0 0 5mm}
+      table{width:100%;border-collapse:collapse;font-size:14pt}th,td{border:1.5px solid #555;padding:4mm 2mm;text-align:center}th{background:#f2f2f2;font-size:12pt}
+      .g{font-size:26pt;font-weight:800;width:16mm}.r{font-size:11pt;color:#555}.b{font-weight:800}.ch{text-align:left;font-size:12.5pt;line-height:1.9;width:58mm}.f{margin-top:8mm;font-size:13pt}</style></head>
+      <body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+    w.document.close();
+  },
   async resetItems(sh){
     const what = sh ? shopName(this.d,sh) : `${this.cls}반 모든 가게`;
     if(!confirm(`${what}의 가격·개수를 모두 지울까요? 아이들이 '가격표'에서 처음부터 다시 넣어야 해요.`)) return;
-    const r=await rpc("mkt_admin_reset_items",{p_pw:this.pw,p_class:this.cls,p_shop:sh});
+    const r=await rpc("mkt_admin_reset_items",{p_pw:this.pw,p_class:this.cls,p_shop:sh}); ls.set("fix_"+this.cls,null);
     if(!r.ok) return toast(errMsg(r)); toast(`${what} 가격표를 비웠어요.`); await this.load(); this.draw();
   },
-  async applySuggestAll(){
-    const P=this.priceCheck();  // 한 번 계산한 비율로 모든 가게를 같이 바꿔요
-    const ch=[]; P.shops.forEach(S=>S.items.forEach(i=>{ const to=P.suggest(i); if(to!==i.price) ch.push({S,i,to}); }));
+  async applySuggestAll(only){
+    const P=this.priceCheck();
+    const ch=[]; P.shops.filter(S=>!only||S.sh===only).forEach(S=>S.items.forEach(i=>{ const to=P.suggest(i); if(to!==i.price) ch.push({S,i,to}); }));
     if(!ch.length) return toast("바꿀 가격이 없어요.");
-    if(!confirm(`모든 가게의 가격 ${ch.length}개를 추천 가격으로 한꺼번에 바꿀까요?`)) return;
+    if(!confirm(`${only?esc(shopName(this.d,only)):"모든 가게"}의 가격 ${ch.length}개를 추천 가격으로 한꺼번에 바꿀까요?`)) return;
+    if(only){ const fx=P.fx||{f:P.factor,r:P.ratio,done:[]}; fx.done=[...new Set([...fx.done,only])];
+      ls.set("fix_"+this.cls, fx.done.length>=P.shops.length?null:fx); } else ls.set("fix_"+this.cls,null);
     for(const x of ch){ const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:x.S.sh,p_id:x.i.id,p_name:x.i.name,p_price:x.to,p_stock:x.i.stock,p_is_set:false,p_basket:x.i.basket??0,p_pw:this.pw});
       if(!r.ok) return toast(errMsg(r)); }
     this.lastChange=ch.map(x=>({sh:x.S.sh,label:(colorOf(x.i.name)||{}).label||x.i.name,from:x.i.price,to:x.to}));
