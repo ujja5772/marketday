@@ -396,7 +396,7 @@ const Shop = {
     }
     if(this.step===2){
       const tot=this.total(); const pl=this.plural();
-      const cols=COLORS();
+      const cols=COLORS().filter(c=>!c.teacher||this.items.some(x=>x.name===c.key));  // S는 선생님이 넣은 가게만 보여요
       body = `<div class="shopgrid"><div>
           <h2 style="margin-top:0">손님이 고른 물건의 등급을 눌러요 <span class="muted small">Tap the grade (A~D, S)</span></h2>
           <div class="items">${cols.map(c=>{const i=this.items.find(x=>x.name===c.key);
@@ -476,6 +476,7 @@ const Shop = {
       ${can?"":`<p class="small zero">🔒 시장이 열려 있어서 가격은 선생님만 고칠 수 있어요.</p>`}
       <table><tr><th>등급</th><th>가격 범위</th><th>우리 가격 (원)</th><th>1R 개수</th><th>2R 개수</th><th>합계</th><th>팔림</th><th></th></tr>
       ${cols.map(c=>{const i=this.items.find(x=>x.name===c.key)||{};
+        if(c.teacher && !i.id) return "";
         if(c.teacher) return `<tr><td>${dot(c)} <b>${esc(c.label)}</b></td><td class="muted small">선생님이 정해요</td>
           <td>${i.price?W(i.price):"-"}</td><td>${i.stock_r1??"-"}</td><td>${i.stock_r2??"-"}</td><td>${i.stock??"-"}</td><td>${i.sold??0}</td><td></td></tr>`;
         return `<tr><td><b>${esc(c.label)}</b></td><td class="small">${W(c.min)} ~ ${W(c.max)}</td>
@@ -804,7 +805,7 @@ const Teacher = {
     const resetBtns=`<div class="row" style="margin:0 0 12px"><span class="muted small">🧹 가격표 초기화:</span>
       ${Array.from({length:n},(_,i)=>i+1).map(s=>`<button class="btn ghost sm" onclick="Teacher.resetItems(${s})">${esc(shopName(d,s))}</button>`).join("")}
       <button class="btn red sm" onclick="Teacher.resetItems(null)">${this.cls}반 전체</button></div>`;
-    return `${this.priceCheckView()}${resetBtns}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 여기서 가게별로 정해 주세요.</p>
+    return `${this.priceCheckView()}${resetBtns}<p class="muted small">선생님은 범위와 상관없이 가격을 정할 수 있어요. S 등급(특별 가격)은 선택이에요. 필요한 가게만 여기서 가격·개수를 넣으면 그 가게에만 S가 생겨요.</p>
       <div class="grid" style="grid-template-columns:repeat(2,1fr)">${cards}</div>`;
   },
   /* 가격 점검: 반 학생 돈과 가게 물건 값을 비교해 조언 */
