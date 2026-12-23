@@ -150,6 +150,7 @@ const ss = {get:k=>{try{return sessionStorage.getItem("emd_"+k)}catch(e){return 
             set:(k,v)=>{try{sessionStorage.setItem("emd_"+k,v)}catch(e){}},
             del:k=>{try{sessionStorage.removeItem("emd_"+k)}catch(e){}}};
 let timers = [];
+document.addEventListener("input",e=>{ if(/^#\/?teacher/.test(location.hash)&&e.target.closest&&e.target.closest("#app")) Teacher.dirty=1; });
 function clearTimers(){ timers.forEach(t=>clearInterval(t)); timers=[]; }
 function toast(msg, ms=2200){
   const d=document.createElement("div"); d.className="toast"; d.textContent=msg; document.body.appendChild(d);
@@ -611,7 +612,7 @@ const Teacher = {
   newClass(){ const c=parseInt(document.getElementById("nc").value); if(!(c>0)) return toast("반 번호를 넣어 주세요.");
     this.cls=c; this.d={exists:false,students:[],items:[],tx:[],shop_count:4,shop_names:[],phase:"closed"}; this.tab="roster"; this.draw(); },
   async openClass(c){ clearTimers(); this.cls=c; ls.set("tcls",c); this.tab = this.tab||"control"; await this.load(); this.draw();
-    timers.push(setInterval(async()=>{ if(["control","students","stock","log"].includes(this.tab) && !document.querySelector(".modal") && !this.editing){ await this.load(); this.draw(); } }, 8000)); },
+    timers.push(setInterval(async()=>{ if(["control","students","stock","log"].includes(this.tab) && !document.querySelector(".modal") && !this.editing && !this.dirty && !(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){ await this.load(); this.draw(); } }, 8000)); },
   async load(){
     const r = await rpc("mkt_admin_data",{p_pw:this.pw,p_class:this.cls});
     if(!r.ok){ ss.del("tpw"); this.pw=null; return this.loginView(); }
@@ -635,7 +636,7 @@ const Teacher = {
     if(this.tab==="donate") body=this.donateView();
     if(this.tab==="qr") body=this.qrView();
     $app.innerHTML = `<div class="wrap">${topbar(`👩‍🏫 ${this.cls}반`,"Teacher",right)}
-      <div class="tabs">${tabs.map(([k,t])=>`<button class="${this.tab===k?"on":""}" ${!d.exists&&k!=="roster"?"disabled":""} onclick="Teacher.openTab('${k}')">${t}</button>`).join("")}</div>${body}</div>`;
+      <div class="tabs">${tabs.map(([k,t])=>`<button class="${this.tab===k?"on":""}" ${!d.exists&&k!=="roster"?"disabled":""} onclick="Teacher.dirty=0;Teacher.openTab('${k}')">${t}</button>`).join("")}</div>${body}</div>`;
     if(this.tab==="qr") this.drawQR();
   },
   controlView(){
@@ -888,7 +889,7 @@ const Teacher = {
     if(!(won>0)||won%100) return toast("가격을 100원 단위로 넣어 주세요."); if(!(st>0)) return toast("1R·2R 개수를 넣어 주세요.");
     const i=this.d.items.find(x=>x.shop===s&&x.name===key);
     const r=await rpc("mkt_item_save",{p_class:this.cls,p_shop:s,p_id:i?i.id:null,p_name:key,p_price:won/100,p_stock:st,p_is_set:false,p_basket:0,p_pw:this.pw,p_r1:r1,p_r2:r2});
-    if(!r.ok) return toast(errMsg(r)); toast("저장했어요."); await this.load(); this.draw();
+    if(!r.ok) return toast(errMsg(r)); this.dirty=0; toast("저장했어요."); await this.load(); this.draw();
   },
   auctionView(){
     const d=this.d;
