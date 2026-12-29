@@ -438,6 +438,7 @@ const Shop = {
   },
   pickSeller(id){ this.seller=this.board.students.find(s=>s.id===id); this.step=2; this.draw(); },
   add(id){ const i=this.items.find(x=>x.id===id); const q=(this.cart[id]||0)+1;
+    if(this.board.phase==="practice" && q>(i.stock||0)) return toast("가게에 있는 개수보다 많아요. Not enough left.",3000);
     if(this.board.phase!=="practice" && q>i.left) return toast(this.board.phase==="r1"?"Round 1에 팔 개수(1R)를 다 썼어요. 나머지는 Round 2에 팔아요.":"남은 개수보다 많아요. Not enough left.",3000);
     this.cart[id]=q; this.draw(); },
   sub(id){ const q=(this.cart[id]||0)-1; if(q<=0) delete this.cart[id]; else this.cart[id]=q; this.draw(); },
