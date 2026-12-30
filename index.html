@@ -354,7 +354,7 @@ const Shop = {
   },
   resetSale(quiet){ this.step=1; this.seller=null; this.cust=null; this.cart={}; this.pin=""; },
   sellers(){
-    const b=this.board; const mine=b.students.filter(s=>s.shop===this.shop);
+    const b=this.board; const mine=b.students.filter(s=>s.shop===this.shop && !s.absent);
     if(b.phase==="practice") return mine;
     return mine.filter(s=>s.seller);
   },
@@ -548,6 +548,7 @@ const Board = {
         return `<div class="shopcol"><h3>🏪 ${esc(shopName(d,s))} ${closedShop?`<span class="pill p-closed">쉬는 가게</span>`:""}</h3>
           ${mem.map(m=>{
             const role = (ph==="r1"||ph==="r2") ? (m.seller?"s":"c") : "n";
+            if(m.absent) return `<div class="who n" style="opacity:.45"><span>${L(m)}</span><span class="r">결석 Absent</span></div>`;
             const lbl = role==="s"?"🏪 주인 Owner":role==="c"?"🛒 손님 Customer":(m.half==null?"🤫 곧 공개":(m.half===1?"R1 🏪주인 · R2 🛒손님":"R1 🛒손님 · R2 🏪주인"));
             return `<div class="who ${role}"><span>${L(m)}</span><span class="r">${lbl}</span></div>`}).join("")}</div>`;
       }).join("");
@@ -766,9 +767,10 @@ const Teacher = {
   },
   studentsView(){
     const d=this.d;
-    return `<div class="card"><h2 style="margin-top:0">학생 <span class="muted small">숫자를 고치면 바로 저장돼요</span></h2>
-      <table><tr><th>번호</th><th>가게</th><th>가게 주인 라운드</th><th>포인트</th><th>비밀번호</th><th>응대</th><th>구매</th></tr>
-      ${d.students.map(s=>`<tr><td><b>${L(s)}</b></td>
+    return `<div class="card"><h2 style="margin-top:0">학생 <span class="muted small">숫자를 고치면 바로 저장돼요 · '출석'을 누르면 결석으로 바뀌고 그 가게 R1·R2 주인이 자동으로 다시 나뉘어요</span></h2>
+      <table><tr><th>번호</th><th>출결</th><th>가게</th><th>가게 주인 라운드</th><th>포인트</th><th>비밀번호</th><th>응대</th><th>구매</th></tr>
+      ${d.students.map(s=>`<tr style="${s.absent?"opacity:.5":""}"><td><b>${L(s)}</b></td>
+        <td><button class="btn ${s.absent?"":"ghost"} sm" onclick="Teacher.setAbsent('${s.id}',${!s.absent},'${L(s)}')">${s.absent?"결석":"출석"}</button></td>
         <td><select onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{shop:+this.value})">${Array.from({length:d.shop_count},(_,i)=>i+1).map(n=>`<option value="${n}" ${s.shop===n?"selected":""}>${esc(shopName(d,n))}</option>`).join("")}</select></td>
         <td><div class="seg"><button class="${s.half===1?"on":""}" onclick="Teacher.upd('${s.id}',{half:1})">R1 주인</button><button class="${s.half===2?"on":""}" onclick="Teacher.upd('${s.id}',{half:2})">R2 주인</button></div></td>
         <td><input type="number" value="${s.points}" onfocus="Teacher.editing=1" onblur="Teacher.editing=0" onchange="Teacher.upd('${s.id}',{points:+this.value})"> P <span class="muted small">(${W(s.points)})</span></td>
@@ -780,6 +782,13 @@ const Teacher = {
   async upd(id,p){
     const r=await rpc("mkt_admin_update_student",{p_pw:this.pw,p_id:id,p_name:null,p_shop:p.shop??null,p_half:p.half??null,p_points:p.points??null});
     if(!r.ok) return toast(errMsg(r)); this.editing=0; await this.load(); this.draw(); toast("저장했어요.",1200);
+  },
+  async setAbsent(id,ab,name){
+    const r=await rpc("mkt_admin_set_absent",{p_pw:this.pw,p_id:id,p_absent:ab});
+    if(!r.ok) return toast(errMsg(r));
+    const mv=(r.moved||[]).map(x=>`${x.sno}번 → R${x.half} 주인`).join(", ");
+    toast(`${name} ${ab?"결석":"출석"}으로 바꿨어요.`+(mv?` 역할 변경: ${mv}`:" 역할은 그대로예요."),5000);
+    await this.load(); this.draw();
   },
   async resetPin(id,name){ if(!confirm(`${name}의 비밀번호를 초기화할까요?`)) return;
     const r=await rpc("mkt_admin_reset_pin",{p_pw:this.pw,p_id:id}); if(!r.ok) return toast(errMsg(r)); await this.load(); this.draw(); },
@@ -1001,7 +1010,13 @@ const Teacher = {
   rosterView(){
     const d=this.d;
     const sample = d.students.length ? d.students.map(s=>`${s.sno}\t${s.shop}\t${s.half||""}\t${s.points}`).join("\n") : "";
-    return `<div class="card"><h2 style="margin-top:0">📋 ${this.cls}반 명단 넣기</h2>
+    const ptsCard = d.exists ? `<div class="card" style="border:2px solid var(--main)"><h2 style="margin-top:0">✏️ ${this.cls}반 포인트만 바꾸기</h2>
+      <p class="small">한 줄에 <b>번호 포인트</b>만 넣어요. 넣은 학생만 바뀌고, <b>비밀번호·모둠·라운드·결제 기록은 그대로</b>예요.<br>
+      <span class="muted">예) 9 210 → 9번을 210P로 · 기본금을 더해야 하면 더한 값으로 넣거나 아래 칸에 적어요.</span></p>
+      <div class="row"><label>더할 포인트 <input id="pt_b" type="number" min="0" value="0" style="width:90px"> P</label></div>
+      <textarea id="pt_t" style="width:100%;height:120px;margin-top:8px;font-family:monospace" placeholder="9	210"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="Teacher.setPoints()">포인트 저장</button></div></div>` : "";
+    return `${ptsCard}<div class="card"><h2 style="margin-top:0">📋 ${this.cls}반 명단 넣기</h2>
       <p class="small">한 줄에 한 명씩 <b>번호, 모둠(가게) 번호, 주인 라운드(1 또는 2: 그 라운드에 가게 주인), 포인트</b> 순서로 붙여 넣어요. 엑셀·시트에서 칸을 복사해 붙여 넣으면 돼요.<br>
       <span class="muted">🔒 이름은 저장하지 않아요. 반·번호로만 기록해요. (이름 칸이 섞여 있어도 이름은 버리고 번호·모둠·포인트만 저장해요)<br>
       예) 51  1  2  120 → 51번, 1모둠, 2라운드에 팔기, 120포인트 · 번호가 이어지지 않아도 괜찮아요.<br>
@@ -1011,7 +1026,7 @@ const Teacher = {
         <span class="muted small">화면에는 포인트 × 100원으로 보여요. 예) 250P → 25,000원</span></div>
       <textarea id="ro_t" style="width:100%;height:280px;margin-top:10px;font-family:monospace" placeholder="51\t1\t1\t120">${esc(sample)}</textarea>
       <div class="row" style="margin-top:12px"><button class="btn" onclick="Teacher.importRoster()">명단 저장하기</button>
-        ${d.exists?`<span class="small zero">⚠️ 저장하면 이 반의 학생·비밀번호·거래 기록이 모두 새로 바뀌어요. (상품은 그대로)</span>`:""}</div>
+        ${d.exists?`<span class="small zero">⚠️ 저장하면 학생 정보와 결제 기록이 새로 바뀌어요. 비밀번호는 번호대로 남아요. 포인트만 고칠 땐 위 칸을 쓰세요.</span>`:""}</div>
       ${d.exists?`<hr style="margin:24px 0;border:none;border-top:1px solid var(--line)"><button class="btn red sm" onclick="Teacher.delClass()">이 반 전체 지우기 (행사 끝난 뒤)</button>`:""}</div>`;
   },
   async importRoster(){
@@ -1029,11 +1044,24 @@ const Teacher = {
       if(!(sno>0)||!(shop>=1&&shop<=n)||!(pts>=0)) bad.push(i+1); else rows.push(Object.assign({sno,name:sno+"번",shop,points:pts+base}, half?{half}:{})); });
     if(bad.length) return toast(`${bad.join(", ")}번째 줄을 확인해 주세요. (번호 모둠 라운드 포인트)`,4000);
     if(new Set(rows.map(r=>r.sno)).size!==rows.length) return toast("같은 번호가 두 번 있어요.");
-    if(this.d.exists && !confirm("이 반의 학생·비밀번호·거래 기록이 모두 새로 바뀌어요. 계속할까요?")) return;
+    if(this.d.exists && !confirm("이 반의 학생 정보와 결제 기록이 새로 바뀌어요. (비밀번호는 남아요) 계속할까요?")) return;
     const r=await rpc("mkt_admin_import",{p_pw:this.pw,p_class:this.cls,p_rows:rows,p_shop_count:n});
     if(!r.ok) return toast(errMsg(r));
     if(!this.classes.includes(this.cls)) this.classes.push(this.cls);
     ls.set("tcls",this.cls); toast(`${r.count}명을 저장했어요!`); this.tab="control"; await this.load(); this.draw();
+  },
+  async setPoints(){
+    const add=Math.max(parseInt(document.getElementById("pt_b").value)||0,0);
+    const rows=[], bad=[];
+    document.getElementById("pt_t").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{
+      const n=l.split(/\t|,|\s+/).filter(x=>/^\d+$/.test(x)).map(Number);
+      if(n.length<2) bad.push(i+1); else rows.push({sno:n[0], points:n[n.length-1]+add}); });
+    if(bad.length) return toast(`${bad.join(", ")}번째 줄을 확인해 주세요. (번호 포인트)`,4000);
+    if(!rows.length) return toast("번호와 포인트를 넣어 주세요.");
+    const r=await rpc("mkt_admin_set_points",{p_pw:this.pw,p_class:this.cls,p_rows:rows});
+    if(!r.ok) return toast(errMsg(r));
+    toast(`${r.count}명 포인트를 바꿨어요.`+(r.missing&&r.missing.length?` (없는 번호: ${r.missing.join(", ")})`:""),4000);
+    await this.load(); this.draw();
   },
   async delClass(){
     if(!confirm(`${this.cls}반의 학생·상품·기록을 모두 지울까요? 되돌릴 수 없어요.`)) return;
