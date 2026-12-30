@@ -95,6 +95,13 @@
   .who.s{background:#ffe9e4}.who.c{background:#e8f1ff}.who.n{background:#f4f0ea}
   .who .r{font-size:15px;font-weight:800}
   .banner{text-align:center;font-size:34px;font-weight:900;padding:12px;border-radius:18px;margin-bottom:14px}
+  .bdtop{display:flex;gap:14px;align-items:stretch;margin-bottom:14px}
+  .tmr{background:#fff;border:2px solid var(--line);border-radius:18px;padding:8px 16px;display:flex;align-items:center;gap:12px}
+  .tm_t{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;min-width:200px;text-align:center}
+  .tm_t.warn{color:#c8402b}
+  .tm_b{display:flex;gap:6px}
+  .bdctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff8e6;border:2px dashed #f2b134;border-radius:14px;padding:10px 14px;margin-bottom:14px}
+  .bdctl .sep{width:1px;height:28px;background:#ddd;margin:0 4px}
   /* teacher */
   .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
   .tabs button{background:#fff;border:2px solid var(--line);padding:9px 14px;font-weight:700}
@@ -534,10 +541,39 @@ const Board = {
     $app.innerHTML = `<div class="wrap">${topbar("📺 역할 보기","Who sells now?")}<div class="card">${classPicker(cs,"Board.pick")}</div></div>`;
   },
   pick(c){ go("board/"+c); },
+  T:{left:600,total:600,run:false,end:0,label:""},
+  drawT(){ const el=document.getElementById("tm_t"); if(!el) return; const T=this.T;
+    const left=T.run?Math.max(0,Math.ceil((T.end-Date.now())/1000)):T.left;
+    if(T.run&&left<=0){ T.run=false; T.left=0; }
+    el.textContent = left<=0&&T.label ? "Time's up!" : `${T.label?T.label+" ":""}${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;
+    el.className="tm_t"+(left<=60&&T.label?" warn":"");
+    const p=document.getElementById("tm_p"); if(p) p.textContent=T.run?"멈춤":"계속"; },
+  timer(r){ const T=this.T; T.total=600; T.left=600; T.label="R"+r; T.run=true; T.end=Date.now()+600000;
+    if(!this.tick){ this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); } this.drawT(); },
+  pause(){ const T=this.T; if(!T.label) return;
+    if(T.run){ T.left=Math.max(0,Math.ceil((T.end-Date.now())/1000)); T.run=false; } else if(T.left>0){ T.run=true; T.end=Date.now()+T.left*1000; }
+    if(!this.tick){ this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); } this.drawT(); },
+  resetT(){ Object.assign(this.T,{left:600,run:false,label:""}); this.drawT(); },
+  async phase(p){ const d=this.d; if(!d) return;
+    if((p==="r1"||p==="r2") && !confirm(`${PHASE[p].ko}를 시작할까요? 이제부터 실제 포인트가 차감돼요. (타이머도 켜져요)`)) return;
+    const r=await rpc("mkt_admin_set_class",{p_pw:ss.get("tpw"),p_class:this.cls,p_phase:p,p_open_shops:d.open_shops,p_shop_names:d.shop_names,p_shop_count:d.shop_count,p_charity:d.charity||[]});
+    if(!r.ok) return toast(errMsg(r));
+    if(p==="r1") this.timer(1); else if(p==="r2") this.timer(2);
+    toast(`${PHASE[p].ko}(으)로 바꿨어요.`); this.load(); },
+  async showHalf(v){ const r=await rpc("mkt_admin_set_show_half",{p_pw:ss.get("tpw"),p_class:this.cls,p_show:v}); if(!r.ok) return toast(errMsg(r)); this.load(); },
   async show(){
+    const tpw=ss.get("tpw");
+    $app.innerHTML = `<div class="wrap">${topbar(`📺 ${this.cls}반 역할 보기`,"Find your number!")}
+      <div class="bdtop"><div class="banner" id="bd_ban" style="flex:1;margin:0">…</div>
+        <div class="tmr" id="bd_tmr"><div id="tm_t" class="tm_t">10:00</div>
+          <div class="tm_b"><button class="btn sm" onclick="Board.timer(1)">⏱ R1</button><button class="btn sm" onclick="Board.timer(2)">⏱ R2</button>
+          <button class="btn ghost sm" id="tm_p" onclick="Board.pause()">멈춤</button><button class="btn ghost sm" onclick="Board.resetT()">처음</button></div></div></div>
+      ${tpw?`<div class="bdctl" id="bd_ctl"></div>`:""}
+      <div id="bd_body"></div></div>`;
+    this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); this.drawT();
     const load = async()=>{
       let d; try{ d = await rpc("mkt_board",{p_class:this.cls}); }catch(e){ return; }
-      if(!d.ok) return;
+      if(!d.ok) return; this.d=d;
       const ph=d.phase; const n=d.shop_count;
       const bannerBg = {closed:"#eee",practice:"#e6f0ff",r1:"#ffe9e4",r2:"#e3f6ec"}[ph];
       const bannerTx = ph==="closed"?"🌙 준비 중 · Market Closed":ph==="practice"?"🧪 연습 시장 · Mock Market":
@@ -552,10 +588,15 @@ const Board = {
             const lbl = role==="s"?"🏪 주인 Owner":role==="c"?"🛒 손님 Customer":(m.half==null?"🤫 곧 공개":(m.half===1?"R1 🏪주인 · R2 🛒손님":"R1 🛒손님 · R2 🏪주인"));
             return `<div class="who ${role}"><span>${L(m)}</span><span class="r">${lbl}</span></div>`}).join("")}</div>`;
       }).join("");
-      $app.innerHTML = `<div class="wrap">${topbar(`📺 ${this.cls}반 역할 보기`,"Find your number!")}
-        <div class="banner" style="background:${bannerBg}">${bannerTx}</div>
-        <div class="board" style="grid-template-columns:repeat(${Math.min(n,4)},1fr)">${cols}</div></div>`;
+      const ban=document.getElementById("bd_ban"); if(!ban) return;
+      ban.style.background=bannerBg; ban.textContent=bannerTx;
+      document.getElementById("bd_body").innerHTML = `<div class="board" style="grid-template-columns:repeat(${Math.min(n,4)},1fr)">${cols}</div>`;
+      const ctl=document.getElementById("bd_ctl");
+      if(ctl) ctl.innerHTML = `<b>👩‍🏫 선생님</b>${["closed","practice","r1","r2"].map(p=>`<button class="btn sm ${ph===p?"":"ghost"}" onclick="Board.phase('${p}')">${PHASE[p].ko}</button>`).join("")}
+        <span class="sep"></span><button class="btn sm ${d.show_half&&ph!=="r1"&&ph!=="r2"?"":"ghost"}" onclick="Board.showHalf(${!(d.show_half)})">${d.show_half?"👀 역할 보이는 중":"🤫 역할 숨김"}</button>
+        <span class="muted small">Round를 시작하면 타이머도 같이 켜져요.</span>`;
     };
+    this.load=load;
     await load(); timers.push(setInterval(load, 5000));
   }
 };
