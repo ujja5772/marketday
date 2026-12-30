@@ -548,14 +548,16 @@ const Board = {
     el.textContent = left<=0&&T.label ? "Time's up!" : `${T.label?T.label+" ":""}${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;
     el.className="tm_t"+(left<=60&&T.label?" warn":"");
     const p=document.getElementById("tm_p"); if(p) p.textContent=T.run?"멈춤":"계속"; },
-  timer(r){ const T=this.T; T.total=600; T.left=600; T.label="R"+r; T.run=true; T.end=Date.now()+600000;
+  mins(){ return ls.get("tmin_"+this.cls,10)||10; },
+  setMin(m){ ls.set("tmin_"+this.cls,m); if(!this.T.run&&!this.T.label){ this.T.left=m*60; this.drawT(); } toast(`${this.cls}반 타이머를 ${m}분으로 바꿨어요.`); },
+  timer(r){ const T=this.T, sec=this.mins()*60; T.total=sec; T.left=sec; T.label="R"+r; T.run=true; T.end=Date.now()+sec*1000;
     if(!this.tick){ this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); } this.drawT(); },
   pause(){ const T=this.T; if(!T.label) return;
     if(T.run){ T.left=Math.max(0,Math.ceil((T.end-Date.now())/1000)); T.run=false; } else if(T.left>0){ T.run=true; T.end=Date.now()+T.left*1000; }
     if(!this.tick){ this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); } this.drawT(); },
-  resetT(){ Object.assign(this.T,{left:600,run:false,label:""}); this.drawT(); },
+  resetT(){ Object.assign(this.T,{left:this.mins()*60,run:false,label:""}); this.drawT(); },
   async phase(p){ const d=this.d; if(!d) return;
-    if((p==="r1"||p==="r2") && !confirm(`${PHASE[p].ko}를 시작할까요? 이제부터 실제 포인트가 차감돼요. (타이머도 켜져요)`)) return;
+    if((p==="r1"||p==="r2") && !confirm(`${PHASE[p].ko}를 시작할까요? 이제부터 실제 포인트가 차감돼요. (${this.mins()}분 타이머도 켜져요)`)) return;
     const r=await rpc("mkt_admin_set_class",{p_pw:ss.get("tpw"),p_class:this.cls,p_phase:p,p_open_shops:d.open_shops,p_shop_names:d.shop_names,p_shop_count:d.shop_count,p_charity:d.charity||[]});
     if(!r.ok) return toast(errMsg(r));
     if(p==="r1") this.timer(1); else if(p==="r2") this.timer(2);
@@ -566,10 +568,11 @@ const Board = {
     $app.innerHTML = `<div class="wrap">${topbar(`📺 ${this.cls}반 역할 보기`,"Find your number!")}
       <div class="bdtop"><div class="banner" id="bd_ban" style="flex:1;margin:0">…</div>
         <div class="tmr" id="bd_tmr"><div id="tm_t" class="tm_t">10:00</div>
-          <div class="tm_b"><button class="btn sm" onclick="Board.timer(1)">⏱ R1</button><button class="btn sm" onclick="Board.timer(2)">⏱ R2</button>
+          <div class="tm_b"><select id="tm_m" onchange="Board.setMin(+this.value)" style="font-size:18px;font-weight:700;border-radius:10px;padding:4px">${[5,6,7,8,9,10,12,15].map(m=>`<option value="${m}" ${m===this.mins()?"selected":""}>${m}분</option>`).join("")}</select><button class="btn sm" onclick="Board.timer(1)">⏱ R1</button><button class="btn sm" onclick="Board.timer(2)">⏱ R2</button>
           <button class="btn ghost sm" id="tm_p" onclick="Board.pause()">멈춤</button><button class="btn ghost sm" onclick="Board.resetT()">처음</button></div></div></div>
       ${tpw?`<div class="bdctl" id="bd_ctl"></div>`:""}
       <div id="bd_body"></div></div>`;
+    if(!this.T.label) this.T.left=this.mins()*60;
     this.tick=setInterval(()=>this.drawT(),250); timers.push(this.tick); this.drawT();
     const load = async()=>{
       let d; try{ d = await rpc("mkt_board",{p_class:this.cls}); }catch(e){ return; }
